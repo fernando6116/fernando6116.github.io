@@ -1,0 +1,4253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Granma - Mejorador de Imágenes IA</title>
+    <link rel="icon" href="icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+
+        * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #000000;
+    color: white;
+    overflow-x: hidden;
+    height: 100vh;
+    position: relative;
+}
+
+/* Variables CSS para consistency */
+:root {
+    --primary-bg: #000000;
+    --secondary-bg: #111111;
+    --tertiary-bg: #222222;
+    --border-color: #333333;
+    --text-primary: #ffffff;
+    --text-secondary: #cccccc;
+    --text-muted: #888888;
+    --accent-color: #ffffff;
+    --hover-bg: #333333;
+    --header-height: 70px;
+    --menu-height: 40px;
+    --bottom-height: 40px;
+    --panel-width: 350px;
+    --border-radius: 16px;
+    --border-radius-sm: 8px;
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 15px;
+    --spacing-lg: 20px;
+    --spacing-xl: 30px;
+}
+
+/* Notifications */
+.notification-container {
+    position: fixed;
+    top: var(--spacing-lg);
+    right: var(--spacing-lg); /* Cambiar de left a right para mejor posición */
+    z-index: 2000;
+    pointer-events: none;
+    max-width: 400px;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px; /* Espacio entre notificaciones */
+}
+
+.notification {
+    background: rgba(0, 0, 0, 0.9);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 25px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    transform: translateX(100%); /* Entran desde la derecha */
+    opacity: 0;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    pointer-events: auto;
+    word-wrap: break-word;
+    min-width: 200px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.notification.show {
+    transform: translateX(0); /* Se muestran en posición normal */
+    opacity: 1;
+}
+
+.notification.success { border-color: #4CAF50; }
+.notification.warning { border-color: #FF9800; }
+.notification.error { border-color: #F44336; }
+.notification.info { border-color: #2196F3; }
+
+/* Modals y Dropdowns */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1500;
+    display: none;
+    backdrop-filter: blur(5px);
+}
+
+.modal {
+    position: fixed;
+    background: var(--secondary-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-lg);
+    z-index: 1600;
+    display: none;
+    min-width: 250px;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+}
+
+.dropdown-menu, .zoom-dropdown {
+    position: absolute;
+    background: var(--secondary-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: var(--spacing-sm);
+    z-index: 1600;
+    top: 32px;
+    display: none;
+    min-width: 200px;
+    max-width: calc(100vw - 2rem);
+    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+}
+
+.zoom-dropdown {
+    min-width: 150px;
+    right: 0;
+    top: 100%;
+}
+
+.dropdown-item, .zoom-item {
+    padding: 10px 12px;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.zoom-item {
+    padding: var(--spacing-sm) 12px;
+    font-size: 13px;
+}
+
+.dropdown-item:hover, .zoom-item:hover {
+    background: var(--hover-bg);
+    color: var(--text-primary);
+}
+
+.zoom-item.active {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+}
+
+.dropdown-item.separator {
+    border-bottom: 1px solid var(--border-color);
+    margin: 5px 0;
+    padding: 0;
+    height: 1px;
+}
+
+.custom-zoom-input {
+    background: var(--hover-bg);
+    border: 1px solid #555;
+    color: white;
+    padding: var(--spacing-sm) 12px;
+    border-radius: var(--border-radius-sm);
+    font-size: 13px;
+    width: 100%;
+    margin-top: 5px;
+}
+
+/* Header y Menu */
+.menu-bar {
+    background: var(--secondary-bg);
+    height: var(--menu-height);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--spacing-xl);
+    font-size: 13px;
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 500;
+    position: relative;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.menu-item {
+    margin-right: var(--spacing-xl);
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: all 0.3s ease;
+    padding: var(--spacing-sm) 12px;
+    border-radius: var(--border-radius-sm);
+    position: relative;
+    flex-shrink: 0;
+}
+
+.menu-item:hover {
+    color: var(--text-primary);
+    background: var(--hover-bg);
+}
+
+.header {
+    background: var(--secondary-bg);
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--spacing-xl);
+    border-bottom: 1px solid var(--border-color);
+    position: relative;
+    z-index: 100;
+
+    }
+    
+    .header, .menu-bar {
+        overflow: visible !important; /* Evita que el menú sea recortado */
+    }
+
+
+.logo {
+    display: flex;
+    align-items: center;
+    margin-right: var(--spacing-xl);
+    flex-shrink: 0;
+}
+
+.logo-icon {
+    width: 45px;
+    height: 45px;
+    margin-right: var(--spacing-md);
+    background: var(--accent-color);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.logo-icon .material-icons {
+    color: var(--primary-bg);
+    font-size: 28px;
+}
+
+.app-name {
+    font-family: 'Pacifico', cursive;
+    color: var(--text-primary);
+    font-size: 24px;
+    white-space: nowrap;
+}
+
+.view-controls {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    gap: var(--spacing-lg);
+    flex-shrink: 0;
+}
+
+.zoom-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    padding: var(--spacing-sm) 12px;
+    border-radius: var(--border-radius-sm);
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+
+.zoom-control:hover {
+    color: var(--text-primary);
+    background: var(--hover-bg);
+}
+
+/* Layout Principal */
+.main-content {
+    display: flex;
+    height: calc(100vh - var(--header-height) - var(--menu-height) - var(--bottom-height));
+    position: relative;
+}
+
+.image-comparison {
+    flex: 1;
+    display: flex;
+    position: relative;
+    background: var(--secondary-bg);
+    margin: var(--spacing-lg);
+    border-radius: var(--spacing-lg);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    min-height: 300px;
+}
+
+.image-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-bg);
+    overflow: hidden;
+}
+
+.upload-area {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed #555;
+    border-radius: var(--border-radius);
+    margin: var(--spacing-lg);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: var(--secondary-bg);
+    min-height: 200px;
+    text-align: center;
+    padding: var(--spacing-lg);
+}
+
+.upload-area:hover {
+    border-color: var(--text-primary);
+    background: var(--tertiary-bg);
+}
+
+.upload-area.dragover {
+    border-color: var(--text-primary);
+    background: var(--hover-bg);
+}
+
+.upload-icon {
+    font-size: clamp(32px, 8vw, 48px);
+    color: #666;
+    margin-bottom: var(--spacing-md);
+}
+
+.upload-text {
+    font-size: clamp(14px, 4vw, 16px);
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+
+.upload-subtext {
+    font-size: clamp(11px, 3vw, 13px);
+    color: var(--text-muted);
+    text-align: center;
+}
+
+/* Componentes de Comparación */
+.comparison-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: none;
+}
+
+.comparison-container.active {
+    display: block;
+}
+
+.image-display, .enhanced-image {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+}
+
+.enhanced-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    clip-path: inset(0 0% 0 50%);
+    transition: clip-path 0.1s ease;
+}
+
+.comparison-slider {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.8);
+    cursor: ew-resize;
+    z-index: 10;
+    transform: translateX(-50%);
+    backdrop-filter: blur(2px);
+    touch-action: pan-x; /* Añadir para touch */
+}
+
+.slider-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    background: var(--text-primary);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    cursor: ew-resize;
+    transition: all 0.2s ease;
+    touch-action: pan-x; /* Añadir para touch */
+}
+
+.slider-handle:hover {
+    transform: translate(-50%, -50%) scale(1.1);
+}
+
+.slider-handle .material-icons {
+    color: var(--primary-bg);
+    font-size: 20px;
+}
+
+.image-labels {
+    position: absolute;
+    bottom: var(--spacing-lg);
+    left: var(--spacing-lg);
+    right: var(--spacing-lg);
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    /* REMOVER: flex-wrap: wrap; */
+    /* REMOVER: gap: var(--spacing-sm); */
+    align-items: flex-end; /* Añadir */
+}
+
+.image-label {
+    background: rgba(0, 0, 0, 0.8);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--text-primary);
+    font-weight: 500;
+    border: 1px solid var(--border-color);
+    white-space: nowrap; /* Añadir para evitar salto de línea */
+    max-width: 45%; /* Añadir para limitar ancho */
+    text-align: center; /* Añadir */
+}
+
+.comparison-info {
+    position: absolute;
+    top: var(--spacing-lg);
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-size: 11px;
+    color: var(--text-primary);
+    pointer-events: none;
+    z-index: 5;
+    white-space: nowrap;
+}
+
+/* Panel Derecho */
+.right-panel {
+    width: var(--panel-width);
+    background: var(--secondary-bg);
+    border-left: 1px solid var(--border-color);
+    padding: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    overflow-y: auto;
+    max-height: calc(100vh - var(--header-height) - var(--menu-height) - var(--bottom-height));
+    flex-shrink: 0;
+}
+
+.panel-section {
+    background: var(--tertiary-bg);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-md);
+    border: 1px solid var(--border-color);
+}
+
+.panel-section.collapsed .section-content {
+    display: none;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.section-title .material-icons {
+    color: var(--text-primary);
+    font-size: 18px;
+}
+
+.collapse-icon {
+    color: #666;
+    font-size: 18px;
+    transition: transform 0.3s ease;
+}
+
+.collapsed .collapse-icon {
+    transform: rotate(-90deg);
+}
+
+.section-content {
+    margin-top: var(--spacing-md);
+}
+
+.control-group {
+    margin-bottom: var(--spacing-md);
+}
+
+.control-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--spacing-sm);
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+/* Controles del Panel */
+.scale-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.scale-btn {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+    border: 1px solid #ddd;
+    padding: var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.scale-btn:hover {
+    background: #f0f0f0;
+}
+
+.scale-btn.active {
+    background: var(--primary-bg);
+    color: var(--accent-color);
+    border-color: var(--border-color);
+}
+
+.scale-input {
+    background: var(--hover-bg);
+    border: 1px solid #555;
+    color: var(--text-primary);
+    padding: var(--spacing-sm) 12px;
+    border-radius: var(--border-radius-sm);
+    font-size: 13px;
+    width: 100%;
+}
+
+.scale-input:focus {
+    outline: none;
+    border-color: var(--text-primary);
+    background: #444;
+}
+
+.toggle-switch {
+    width: 50px;
+    height: 25px;
+    background: #666;
+    border-radius: 12.5px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.toggle-switch.active {
+    background: var(--accent-color);
+}
+
+.toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 21px;
+    height: 21px;
+    background: var(--text-primary);
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch.active::after {
+    left: 27px;
+    background: var(--primary-bg);
+}
+
+.model-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.model-btn {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+    border: 1px solid #ddd;
+    padding: var(--spacing-sm) 6px;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.model-btn:hover {
+    background: #f0f0f0;
+}
+
+.model-btn.active {
+    background: var(--primary-bg);
+    color: var(--accent-color);
+    border-color: var(--border-color);
+}
+
+.quality-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+    gap: 6px;
+}
+
+.quality-btn {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+    border: 1px solid #ddd;
+    padding: 6px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.quality-btn:hover {
+    background: #f0f0f0;
+}
+
+.quality-btn.active {
+    background: var(--primary-bg);
+    color: var(--accent-color);
+    border-color: var(--border-color);
+}
+
+/* Sliders */
+.slider-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.slider {
+    flex: 1;
+    height: 4px;
+    background: var(--border-color);
+    border-radius: 2px;
+    position: relative;
+    cursor: pointer;
+}
+
+.slider-track {
+    height: 100%;
+    background: var(--accent-color);
+    border-radius: 2px;
+    position: relative;
+}
+
+.slider-thumb {
+    position: absolute;
+    top: 50%;
+    right: -8px;
+    width: 16px;
+    height: 16px;
+    background: var(--accent-color);
+    border-radius: 50%;
+    transform: translateY(-50%);
+    cursor: grab;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.slider-thumb:active {
+    cursor: grabbing;
+}
+
+.slider-value {
+    font-size: 12px;
+    color: var(--text-secondary);
+    min-width: 35px;
+    text-align: right;
+}
+
+/* Botones */
+.process-btn, .save-btn {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    transition: all 0.3s ease;
+    width: 100%;
+}
+
+.process-btn {
+    margin-top: auto;
+}
+
+.process-btn:hover, .save-btn:hover {
+    background: #f0f0f0;
+}
+
+.process-btn:disabled, .save-btn:disabled {
+    background: var(--border-color);
+    color: #666;
+    cursor: not-allowed;
+}
+
+/* Gallery */
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: var(--spacing-sm);
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.gallery-item {
+    aspect-ratio: 1;
+    background: var(--border-color);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    overflow: hidden;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.gallery-item:hover {
+    border-color: var(--text-primary);
+}
+
+.gallery-item.active {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
+.gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gallery-item .delete-btn {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: rgba(0, 0, 0, 0.8);
+    border: none;
+    color: var(--text-primary);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+}
+
+.gallery-item:hover .delete-btn {
+    display: flex;
+}
+
+/* Usuario */
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    background: var(--border-color);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.user-info {
+    text-align: center;
+    margin-bottom: var(--spacing-md);
+}
+
+.user-name {
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.user-email {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* View Mode Selector */
+.view-mode-selector {
+    display: flex;
+    gap: var(--spacing-xs);
+    background: var(--border-color);
+    padding: var(--spacing-xs);
+    border-radius: var(--border-radius-sm);
+}
+
+.view-mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    transition: all 0.3s ease;
+    flex: 1;
+    text-align: center;
+}
+
+.view-mode-btn.active {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+}
+
+/* Bottom Bar */
+.bottom-bar {
+    height: var(--bottom-height);
+    background: var(--secondary-bg);
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--spacing-xl);
+    gap: var(--spacing-xl);
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    overflow-x: auto;
+}
+
+.bottom-info {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.bottom-info .material-icons {
+    font-size: 16px;
+    color: var(--text-primary);
+}
+
+/* Progress Bar */
+.progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0%;
+    height: 3px;
+    background: var(--accent-color);
+    transition: width 0.3s ease;
+    z-index: 1000;
+}
+
+.loading {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+#fileInput {
+    display: none;
+}
+
+
+/* RESPONSIVE DESIGN */
+
+/* Large Tablets y Desktop pequeño (1024px - 1199px) */
+@media (max-width: 1199px) {
+    :root {
+        --panel-width: 300px;
+        --spacing-xl: 25px;
+        --spacing-lg: 18px;
+    }
+    
+    .logo-icon {
+        display: none;
+    }
+    
+    .logo-icon .material-icons {
+        font-size: 24px;
+    }
+    
+    .app-name {
+        font-size: 20px;
+    }
+    
+    .view-controls {
+        gap: var(--spacing-md);
+    }
+}
+
+/* Tablets (768px - 1023px) */
+@media (max-width: 1023px) {
+    :root {
+        --panel-width: 280px;
+        --header-height: 60px;
+        --spacing-xl: 20px;
+        --spacing-lg: 15px;
+    }
+    
+    .menu-bar {
+        padding: 0 var(--spacing-lg);
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    
+    .menu-bar::-webkit-scrollbar {
+        display: none;
+    }
+    
+    .header {
+        padding: 0 var(--spacing-lg);
+    }
+    
+    .menu-item {
+        margin-right: var(--spacing-lg);
+        font-size: 12px;
+    }
+    
+    .image-comparison {
+        margin: var(--spacing-md);
+    }
+    
+    .scale-buttons {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .model-options {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .gallery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+    }
+}
+
+/* Mobile Large (481px - 767px) */
+@media (max-width: 767px) {
+    :root {
+        --header-height: 55px;
+        --menu-height: 35px;
+        --bottom-height: 35px;
+        --spacing-xl: 15px;
+        --spacing-lg: 12px;
+        --spacing-md: 10px;
+    }
+    
+    .main-content {
+        flex-direction: column;
+    }
+    
+    .right-panel {
+        width: 100%;
+        max-height: 40vh;
+        min-height: 250px;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+        order: 2;
+        overflow-y: auto;
+    }
+    
+    .image-comparison {
+        order: 1;
+        min-height: 250px;
+        margin: var(--spacing-md);
+    }
+    
+    .logo {
+        margin-right: var(--spacing-lg);
+    }
+    
+    .logo-icon {
+        width: 35px;
+        height: 35px;
+        margin-right: 10px;
+    }
+    
+    .logo-icon .material-icons {
+        font-size: 20px;
+    }
+    
+    .app-name {
+        font-size: 18px;
+    }
+    
+    .view-controls {
+        gap: 10px;
+    }
+    
+    .zoom-control {
+        font-size: 12px;
+        padding: 6px 8px;
+    }
+    
+    .menu-item {
+        margin-right: var(--spacing-md);
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+    
+    .upload-area {
+        margin: var(--spacing-md);
+        padding: var(--spacing-md);
+    }
+    
+    .image-labels {
+        bottom: var(--spacing-md);
+        left: var(--spacing-md);
+        right: var(--spacing-md);
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-xs);
+    }
+    
+    .image-label {
+        font-size: 11px;
+        padding: 6px 10px;
+    }
+    
+    .comparison-info {
+        top: var(--spacing-md);
+        font-size: 10px;
+    }
+    
+    .slider-handle {
+        width: 35px;
+        height: 35px;
+    }
+    
+    .slider-handle .material-icons {
+        font-size: 18px;
+    }
+    
+    .scale-buttons {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .model-options {
+        grid-template-columns: 1fr;
+    }
+    
+    .quality-options {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .gallery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+    }
+    
+    .notification {
+        padding: 10px 18px;
+        font-size: 13px;
+        margin: 0 var(--spacing-md);
+        max-width: calc(100vw - 2rem);
+    }
+    
+    .dropdown-menu, .zoom-dropdown {
+        max-width: calc(100vw - 2rem);
+        min-width: 180px;
+    }
+    
+    .modal {
+        margin: var(--spacing-md);
+        max-width: calc(100vw - 2rem);
+        max-height: calc(100vh - 2rem);
+    }
+}
+
+/* Mobile Small (320px - 480px) */
+@media (max-width: 480px) {
+    :root {
+        --header-height: 50px;
+        --menu-height: 32px;
+        --bottom-height: 32px;
+        --spacing-xl: 12px;
+        --spacing-lg: 10px;
+        --spacing-md: 8px;
+        --spacing-sm: 6px;
+        --spacing-xs: 3px;
+    }
+    
+    .header {
+        padding: 0 var(--spacing-md);
+    }
+    
+    .menu-bar {
+        padding: 0 var(--spacing-md);
+    }
+    
+    .bottom-bar {
+        padding: 0 var(--spacing-md);
+        gap: var(--spacing-md);
+    }
+    
+    .logo {
+        margin-right: 10px;
+    }
+    
+    .logo-icon {
+        width: 30px;
+        height: 30px;
+        margin-right: var(--spacing-sm);
+    }
+    
+    .logo-icon .material-icons {
+        font-size: 18px;
+    }
+    
+    .app-name {
+        font-size: 16px;
+    }
+    
+    .view-controls {
+        gap: var(--spacing-sm);
+    }
+    
+    .zoom-control {
+        font-size: 11px;
+        padding: 4px 6px;
+    }
+    
+    .menu-item {
+        margin-right: 10px;
+        padding: 4px 6px;
+        font-size: 10px;
+    }
+    
+    .image-comparison {
+        margin: var(--spacing-sm);
+    }
+    
+    .right-panel {
+        padding: var(--spacing-md);
+        gap: var(--spacing-sm);
+        max-height: 45vh;
+    }
+    
+    .panel-section {
+        padding: var(--spacing-sm);
+    }
+    
+    .section-content {
+        margin-top: var(--spacing-sm);
+    }
+    
+    .control-group {
+        margin-bottom: var(--spacing-sm);
+    }
+    
+    .upload-area {
+        margin: var(--spacing-sm);
+        padding: var(--spacing-sm);
+        min-height: 150px;
+    }
+    
+    .upload-icon {
+        font-size: 32px;
+        margin-bottom: var(--spacing-sm);
+    }
+    
+    .upload-text {
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+    
+    .upload-subtext {
+        font-size: 10px;
+    }
+    
+    .image-labels {
+        bottom: var(--spacing-sm);
+        left: var(--spacing-sm);
+        right: var(--spacing-sm);
+    }
+    
+    .image-label {
+        font-size: 10px;
+        padding: 4px 8px;
+    }
+    
+    .comparison-info {
+        top: var(--spacing-sm);
+        font-size: 9px;
+        padding: 4px 8px;
+    }
+    
+    .slider-handle {
+        width: 30px;
+        height: 30px;
+    }
+    
+    .slider-handle .material-icons {
+        font-size: 16px;
+    }
+    
+    .scale-buttons {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--spacing-xs);
+    }
+    
+    .scale-btn {
+        padding: 6px 4px;
+        font-size: 10px;
+    }
+    
+    .model-options {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-xs);
+    }
+    
+    .model-btn {
+        padding: 6px 4px;
+        font-size: 10px;
+    }
+    
+    .quality-options {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--spacing-xs);
+    }
+    
+    .quality-btn {
+        padding: 4px 2px;
+        font-size: 9px;
+    }
+    
+    .gallery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+        gap: var(--spacing-xs);
+        max-height: 120px;
+    }
+    
+    .process-btn, .save-btn {
+        padding: 12px;
+        font-size: 13px;
+    }
+    
+    .notification {
+        padding: 8px 12px;
+        font-size: 12px;
+        margin: 0 var(--spacing-sm);
+    }
+    
+    .dropdown-menu, .zoom-dropdown {
+        min-width: 150px;
+        padding: 6px;
+    }
+    
+    .dropdown-item, .zoom-item {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+    
+    .zoom-item {
+        font-size: 11px;
+    }
+    
+    .modal {
+        margin: var(--spacing-sm);
+        padding: var(--spacing-md);
+    }
+    
+    .bottom-info {
+        font-size: 11px;
+    }
+    
+    .bottom-info .material-icons {
+        font-size: 14px;
+    }
+    
+    .toggle-switch {
+        width: 40px;
+        height: 20px;
+    }
+    
+    .toggle-switch::after {
+        width: 16px;
+        height: 16px;
+    }
+    
+    .toggle-switch.active::after {
+        left: 22px;
+    }
+    
+    .slider-value {
+        font-size: 10px;
+        min-width: 25px;
+    }
+    
+    .custom-zoom-input {
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+    
+    .scale-input {
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+    
+    .section-title {
+        font-size: 12px;
+    }
+    
+    .section-title .material-icons {
+        font-size: 16px;
+    }
+    
+    .control-label {
+        font-size: 11px;
+        margin-bottom: 6px;
+    }
+    
+    .view-mode-btn {
+        padding: 4px 6px;
+        font-size: 9px;
+    }
+    
+    .user-avatar {
+        width: 32px;
+        height: 32px;
+        margin-bottom: var(--spacing-sm);
+    }
+    
+    .user-name {
+        font-size: 13px;
+    }
+    
+    .user-email {
+        font-size: 10px;
+    }
+}
+
+/* Extra Small Mobile (menos de 320px) */
+@media (max-width: 319px) {
+    :root {
+        --header-height: 45px;
+        --menu-height: 30px;
+        --bottom-height: 30px;
+        --spacing-xl: 8px;
+        --spacing-lg: 6px;
+        --spacing-md: 4px;
+        --spacing-sm: 3px;
+        --spacing-xs: 2px;
+    }
+    
+    .app-name {
+        font-size: 14px;
+    }
+    
+    .logo-icon {
+        width: 25px;
+        height: 25px;
+    }
+    
+    .logo-icon .material-icons {
+        font-size: 14px;
+    }
+    
+    .menu-item {
+        font-size: 9px;
+        margin-right: 6px;
+        padding: 2px 4px;
+    }
+    
+    .right-panel {
+        max-height: 50vh;
+        padding: 6px;
+    }
+    
+    .upload-area {
+        min-height: 120px;
+    }
+    
+    .upload-icon {
+        font-size: 24px;
+    }
+    
+    .upload-text {
+        font-size: 11px;
+    }
+    
+    .upload-subtext {
+        font-size: 9px;
+    }
+    
+    .scale-buttons,
+    .quality-options {
+        grid-template-columns: 1fr;
+    }
+    
+    .gallery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(35px, 1fr));
+        max-height: 100px;
+    }
+    
+    .process-btn, .save-btn {
+        padding: 10px;
+        font-size: 11px;
+    }
+    
+    .notification {
+        font-size: 11px;
+        padding: 6px 10px;
+    }
+}
+
+/* Landscape Mobile orientations */
+@media (max-height: 500px) and (orientation: landscape) {
+    .main-content {
+        flex-direction: row;
+    }
+    
+    .right-panel {
+        width: 250px;
+        max-height: calc(100vh - var(--header-height) - var(--menu-height) - var(--bottom-height));
+        border-left: 1px solid var(--border-color);
+        border-top: none;
+    }
+    
+    .image-comparison {
+        min-height: 200px;
+    }
+    
+    .upload-area {
+        min-height: 150px;
+    }
+    
+    .right-panel .panel-section {
+        padding: var(--spacing-sm);
+    }
+    
+    .gallery-grid {
+        max-height: 100px;
+    }
+}
+
+/* High DPI / Retina displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .slider-handle,
+    .toggle-switch,
+    .logo-icon {
+        backface-visibility: hidden;
+        transform: translateZ(0);
+    }
+    
+    .image-display,
+    .enhanced-image {
+        image-rendering: -webkit-optimize-contrast;
+        image-rendering: crisp-edges;
+    }
+}
+
+/* Accessibility improvements */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    .slider-handle:hover {
+        transform: translate(-50%, -50%);
+    }
+}
+
+/* Dark mode preference (aunque ya estamos en dark mode) */
+@media (prefers-color-scheme: light) {
+    /* Si quisieras un tema claro alternativo, se definiría aquí */
+    /* Por ahora mantenemos el dark mode */
+}
+
+/* Print styles */
+@media print {
+    .menu-bar,
+    .header,
+    .right-panel,
+    .bottom-bar,
+    .notification-container,
+    .modal-overlay,
+    .modal,
+    .dropdown-menu,
+    .zoom-dropdown {
+        display: none !important;
+    }
+    
+    .main-content {
+        height: 100vh;
+        margin: 0;
+        padding: 0;
+    }
+    
+    .image-comparison {
+        margin: 0;
+        border: none;
+        border-radius: 0;
+    }
+    
+    body {
+        background: white;
+        color: black;
+    }
+}
+
+/* Focus states for better accessibility */
+.menu-item:focus,
+.zoom-control:focus,
+.scale-btn:focus,
+.model-btn:focus,
+.quality-btn:focus,
+.process-btn:focus,
+.save-btn:focus,
+.toggle-switch:focus,
+.view-mode-btn:focus,
+.dropdown-item:focus,
+.zoom-item:focus {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+/* Scroll improvements */
+.right-panel::-webkit-scrollbar,
+.menu-bar::-webkit-scrollbar,
+.bottom-bar::-webkit-scrollbar,
+.gallery-grid::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.right-panel::-webkit-scrollbar-track,
+.menu-bar::-webkit-scrollbar-track,
+.bottom-bar::-webkit-scrollbar-track,
+.gallery-grid::-webkit-scrollbar-track {
+    background: var(--secondary-bg);
+}
+
+.right-panel::-webkit-scrollbar-thumb,
+.menu-bar::-webkit-scrollbar-thumb,
+.bottom-bar::-webkit-scrollbar-thumb,
+.gallery-grid::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+}
+
+.right-panel::-webkit-scrollbar-thumb:hover,
+.menu-bar::-webkit-scrollbar-thumb:hover,
+.bottom-bar::-webkit-scrollbar-thumb:hover,
+.gallery-grid::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Loading states */
+.loading .image-comparison {
+    opacity: 0.6;
+}
+
+.loading .right-panel {
+    pointer-events: none;
+    opacity: 0.6;
+}
+
+/* Hover effects improvements */
+@media (hover: hover) {
+    .gallery-item:hover .delete-btn {
+        display: flex;
+    }
+    
+    .panel-section:hover {
+        border-color: #555;
+    }
+}
+
+/* Touch improvements for mobile */
+@media (hover: none) {
+    .gallery-item .delete-btn {
+        display: flex;
+        opacity: 0.7;
+    }
+    
+    .slider-handle {
+        width: 44px;
+        height: 44px;
+        top: calc(50% - 20px); /* Más arriba */
+        left: calc(50% - 20px);  /* Más a la izquierda */
+    }
+    
+    .toggle-switch {
+        min-height: 4px;
+        min-width: 6px;
+    }
+}
+
+/* Ajustes específicos para mobile */
+@media (max-width: 767px) {
+    .slider-handle {
+        width: 35px;
+        height: 35px;
+        top: calc(50% - 20px); /* Más arriba */
+        left: calc(50% - 15px);  /* Más a la izquierda */
+    }
+    
+    .image-labels {
+        bottom: var(--spacing-md);
+        left: var(--spacing-md);
+        right: var(--spacing-md);
+        flex-direction: row; /* Forzar horizontal */
+        justify-content: space-between;
+    }
+    
+    .image-label {
+        font-size: 11px;
+        padding: 6px 10px;
+        max-width: 40%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+@media (max-width: 480px) {
+    .slider-handle {
+        width: 30px;
+        height: 30px;
+        top: calc(50% - 20px); /* Más arriba */
+        left: calc(50% - 15px);  /* Más a la izquierda */
+    }
+    
+    .image-label {
+        font-size: 10px;
+        padding: 4px 8px;
+        max-width: 35%;
+    }
+}
+
+/* Notificaciones responsive - AGREGAR AL FINAL */
+@media (max-width: 767px) {
+    .notification-container {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        max-width: none;
+    }
+    
+    .notification {
+        min-width: auto;
+        padding: 10px 16px;
+        font-size: 13px;
+        transform: translateY(-100%);
+    }
+    
+    .notification.show {
+        transform: translateY(0);
+    }
+}
+    </style>
+
+    <style>
+       
+/* MODAL PRINCIPAL */
+#authModal {
+    width: 900px;
+    max-width: 95vw;
+    height: 600px;
+    max-height: 95vh;
+    padding: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--primary-bg);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 20px 40px rgba(255, 255, 255, 0.1);
+}
+
+/* CONTENEDOR PRINCIPAL */
+.auth-container {
+    display: flex;
+    height: 100%;
+    background: var(--primary-bg);
+}
+
+/* LADO IZQUIERDO - IMAGEN NATURAL */
+.auth-left {
+    flex: 1;
+    background-image: url('login.png');
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #ffffff;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* LADO DERECHO - FORMULARIO */
+.auth-right {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    background-color: var(--secondary-bg);
+    overflow-y: hidden;
+}
+
+.auth-content {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 320px;
+}
+
+/* LOGO */
+.auth-logo {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.auth-logo-text {
+    font-family: 'Pacifico', cursive;
+    font-size: 2.5rem;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    font-weight: 400;
+}
+
+.auth-logo-subtitle {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+/* TABS */
+.auth-tabs {
+    display: flex;
+    margin-bottom: 25px;
+    background: var(--tertiary-bg);
+    border-radius: 12px;
+    padding: 4px;
+    border: 1px solid var(--border-color);
+}
+
+.auth-tab {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.auth-tab:hover {
+    color: var(--text-secondary);
+}
+
+.auth-tab.active {
+    background: var(--accent-color);
+    color: var(--primary-bg);
+    font-weight: 600;
+}
+
+/* FORMULARIO */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 100%;
+}
+
+/* LABELS Y CAMPOS */
+.flex-column {
+    display: flex;
+    flex-direction: column;
+}
+
+.flex-column > label {
+    color: var(--text-primary);
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: block;
+    font-size: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* CONTENEDOR DE INPUT */
+.inputForm {
+    border: 1.5px solid var(--input-border);
+    border-radius: 10px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    padding-left: 12px;
+    transition: 0.2s ease-in-out;
+    background-color: var(--tertiary-bg);
+}
+
+.inputForm:focus-within {
+    border: 1.5px solid var(--input-focus);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
+/* ICONOS MATERIAL */
+.material-icons {
+    color: var(--text-secondary);
+    font-size: 20px;
+}
+
+/* INPUTS */
+.auth-input {
+    margin-left: 10px;
+    border-radius: 10px;
+    border: none;
+    width: 100%;
+    height: 100%;
+    background-color: var(--tertiary-bg);
+    color: var(--text-primary);
+    font-size: 15px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    outline: none;
+}
+
+.auth-input::placeholder {
+    color: var(--text-muted);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.auth-input:focus {
+    outline: none;
+}
+
+/* ENLACES Y FILAS */
+.flex-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    margin: 5px 0;
+}
+
+.forgot-link {
+    font-size: 14px;
+    color: var(--text-primary);
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    position: relative;
+    transition: all 0.3s ease;
+    padding: 4px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.forgot-link::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 2px;
+    bottom: 0;
+    left: 50%;
+    background-color: var(--text-primary);
+    transition: all 0.3s ease;
+    transform: translateX(-50%);
+}
+
+.forgot-link:hover::after {
+    width: 100%;
+}
+
+.forgot-link:hover {
+    color: var(--text-secondary);
+    transform: translateY(-1px);
+}
+
+/* BOTÓN PRINCIPAL */
+.auth-button {
+    margin: 15px 0 10px 0;
+    background-color: var(--accent-color);
+    border: 2px solid var(--accent-color);
+    color: var(--primary-bg);
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 10px;
+    height: 45px;
+    width: 100%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.auth-button:hover {
+    background-color: var(--primary-bg);
+    color: var(--accent-color);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(255, 255, 255, 0.2);
+}
+
+.auth-button:active {
+    transform: translateY(0);
+}
+
+.auth-button:disabled {
+    background-color: var(--text-muted);
+    color: var(--border-color);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* FOOTER */
+.auth-footer {
+    text-align: center;
+    color: var(--text-primary);
+    font-size: 14px;
+    margin: 10px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segue UI", Roboto, sans-serif;
+}
+
+/* BOTÓN CERRAR */
+.auth-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: var(--text-primary);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    z-index: 10;
+    font-size: 18px;
+}
+
+.auth-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.05);
+}
+
+/* ANIMACIONES */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.auth-form {
+    animation: fadeIn 0.4s ease-out;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1024px) {
+    .auth-left {
+        display: none;
+    }
+    
+    #authModal {
+        max-width: 450px;
+    }
+    
+    .auth-right {
+        flex: none;
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    #authModal {
+        width: 100%;
+        height: 100%;
+        max-width: 100vw;
+        max-height: 100vh;
+        border-radius: 0;
+        max-width: 400px;
+        height: 95vh;
+        max-height: none;
+    }
+
+    .auth-container {
+        flex-direction: column;
+    }
+
+    .auth-left {
+        display: none;
+    }
+
+    .auth-right {
+        flex: 1;
+        padding: 30px 20px;
+        border-radius: 0;
+    }
+
+    .auth-content {
+        max-width: 100%;
+    }
+
+    .auth-logo {
+        margin-bottom: 20px;
+    }
+
+    .auth-logo-text {
+        font-size: 2rem;
+    }
+
+    .auth-close {
+        top: 15px;
+        right: 15px;
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+
+    .auth-form {
+        gap: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-right {
+        padding: 20px 15px;
+    }
+
+    .auth-logo-text {
+        font-size: 1.8rem;
+    }
+
+    #authModal {
+        height: 98vh;
+    }
+
+    .auth-input {
+        font-size: 16px; /* Evita zoom en iOS */
+    }
+}
+
+@media (max-height: 600px) {
+    #authModal {
+        height: 95vh;
+    }
+    
+    .auth-logo {
+        margin-bottom: 15px;
+    }
+    
+    .auth-form {
+        gap: 12px;
+    }
+    
+    .auth-logo-text {
+        font-size: 2rem;
+    }
+}
+
+/* ESTADOS DE VALIDACIÓN */
+.auth-input:valid {
+    border-color: #4a9eff;
+}
+
+.auth-input:invalid:not(:placeholder-shown) {
+    border-color: #ff6b6b;
+}
+
+/* TRANSICIONES SUAVES PARA CAMBIO DE FORMULARIOS */
+.auth-form[style*="display: none"] {
+    display: none !important;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+}
+
+.auth-form:not([style*="display: none"]) {
+    opacity: 1;
+    transform: translateY(0);
+    transition: all 0.3s ease;
+}
+
+    </style>
+</head>
+<body>
+    
+    <div class="notification-container" id="notificationContainer"></div>
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Barra de Menú -->
+    <div class="menu-bar">
+        <div class="menu-item" onclick="toggleFileMenu()" id="fileMenu">
+            Archivo
+            <div class="dropdown-menu" id="fileDropdown">
+                <div class="dropdown-item" onclick="openFile()">
+                    <span class="material-icons" style="font-size: 16px;">folder_open</span>
+                    Abrir imagen
+                </div>
+                <div class="dropdown-item" onclick="saveImage()">
+                    <span class="material-icons" style="font-size: 16px;">save</span>
+                    Guardar imagen
+                </div>
+                <div class="dropdown-item separator"></div>
+                <div class="dropdown-item" onclick="showGallery()">
+                    <span class="material-icons" style="font-size: 16px;">photo_library</span>
+                    Galería de imágenes
+                </div>
+                <div class="dropdown-item" onclick="clearGallery()">
+                    <span class="material-icons" style="font-size: 16px;">delete_sweep</span>
+                    Limpiar galería
+                </div>
+            </div>
+        </div>
+        <div class="menu-item" onclick="toggleViewMenu()" id="viewMenu">
+            Ver
+            <div class="dropdown-menu" id="viewDropdown">
+                <div class="dropdown-item" onclick="setViewMode('original')">
+                    <span class="material-icons" style="font-size: 16px;">image</span>
+                    Solo original
+                </div>
+                <div class="dropdown-item" onclick="setViewMode('comparison')">
+                    <span class="material-icons" style="font-size: 16px;">compare</span>
+                    Comparación
+                </div>
+                <div class="dropdown-item" onclick="setViewMode('enhanced')">
+                    <span class="material-icons" style="font-size: 16px;">auto_fix_high</span>
+                    Solo mejorada
+                </div>
+                <div class="dropdown-item separator"></div>
+                <div class="dropdown-item" onclick="togglePanelCollapse()">
+                    <span class="material-icons" style="font-size: 16px;">view_sidebar</span>
+                    Colapsar paneles
+                </div>
+            </div>
+        </div>
+        <div class="menu-item" onclick="toggleAccountMenu()" id="accountMenu">
+            Cuenta
+            <div class="dropdown-menu" id="accountDropdown">
+                <div style="padding: 10px;">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-info">
+                        <div class="user-name" id="userName">Usuario Demo</div>
+                        <div class="user-email" id="userEmail">demo@granma.app</div>
+                    </div>
+                </div>
+                <div class="dropdown-item separator"></div>
+                <div class="dropdown-item" onclick="editProfile()">
+                    <span class="material-icons" style="font-size: 16px;">person</span>
+                    Editar perfil
+                </div>
+                <div class="dropdown-item" onclick="accountSettings()">
+                    <span class="material-icons" style="font-size: 16px;">settings</span>
+                    Configuración
+                </div>
+                <div class="dropdown-item separator"></div>
+                <div class="dropdown-item" onclick="logout()">
+                    <span class="material-icons" style="font-size: 16px;">logout</span>
+                    Cerrar sesión
+                </div>
+            </div>
+        </div>
+        <div class="menu-item" onclick="toggleHelpMenu()" id="helpMenu">
+            Ayuda
+            <div class="dropdown-menu" id="helpDropdown">
+                <div class="dropdown-item" onclick="showTutorial()">
+                    <span class="material-icons" style="font-size: 16px;">school</span>
+                    Tutorial interactivo
+                </div>
+                <div class="dropdown-item" onclick="showKeyboardShortcuts()">
+                    <span class="material-icons" style="font-size: 16px;">keyboard</span>
+                    Atajos de teclado
+                </div>
+                <div class="dropdown-item" onclick="showDocumentation()">
+                    <span class="material-icons" style="font-size: 16px;">help</span>
+                    Documentación
+                </div>
+                <div class="dropdown-item separator"></div>
+                <div class="dropdown-item" onclick="reportBug()">
+                    <span class="material-icons" style="font-size: 16px;">bug_report</span>
+                    Reportar problema
+                </div>
+                <div class="dropdown-item" onclick="sendFeedback()">
+                    <span class="material-icons" style="font-size: 16px;">feedback</span>
+                    Enviar comentarios
+                </div>
+                <div class="dropdown-item separator"></div>
+                <div class="dropdown-item" onclick="showAbout()">
+                    <span class="material-icons" style="font-size: 16px;">info</span>
+                    Acerca de Granma
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">
+                <img src="img.png" alt="logo" style="width: 40px; height: 40px;">
+            </div>
+            <div class="app-name">Granma</div>
+        </div>
+        
+        <div class="view-controls">
+            <div class="view-mode-selector">
+                <button class="view-mode-btn" onclick="setViewMode('original')" title="Solo Original">Original</button>
+                <button class="view-mode-btn active" onclick="setViewMode('comparison')" title="Comparación">Comparar</button>
+                <button class="view-mode-btn" onclick="setViewMode('enhanced')" title="Solo Mejorada">Mejorada</button>
+            </div>
+            
+            <div class="zoom-control" onclick="toggleZoomDropdown()" id="zoomControl">
+                <span class="material-icons">search</span>
+                <span id="zoomLevel">100%</span>
+                <span class="material-icons">expand_more</span>
+                <div class="zoom-dropdown" id="zoomDropdown">
+                    <div class="zoom-item" onclick="setZoom(25)">25%</div>
+                    <div class="zoom-item" onclick="setZoom(50)">50%</div>
+                    <div class="zoom-item" onclick="setZoom(75)">75%</div>
+                    <div class="zoom-item active" onclick="setZoom(100)">100%</div>
+                    <div class="zoom-item" onclick="setZoom(125)">125%</div>
+                    <div class="zoom-item" onclick="setZoom(150)">150%</div>
+                    <div class="zoom-item" onclick="setZoom(200)">200%</div>
+                    <div class="zoom-item" onclick="setZoom(300)">300%</div>
+                    <div class="zoom-item" onclick="setZoom(400)">400%</div>
+                    <input type="number" class="custom-zoom-input" placeholder="Zoom personalizado %" min="10" max="1000" onchange="setCustomZoom(this.value)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="main-content">
+        <div class="image-comparison">
+            <div class="image-container">
+                <!-- Upload Area -->
+                <div class="upload-area" id="uploadArea">
+                    <span class="material-icons upload-icon"><svg xmlns="http://www.w3.org/2000/svg" height="70px" viewBox="0 -960 960 960" width="70px" fill="#e3e3e3"><path d="M260-160q-91 0-155.5-63T40-377q0-78 47-139t123-78q25-92 100-149t170-57q117 0 198.5 81.5T760-520q69 8 114.5 59.5T920-340q0 75-52.5 127.5T740-160H520q-33 0-56.5-23.5T440-240v-206l-64 62-56-56 160-160 160 160-56 56-64-62v206h220q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-80q0-83-58.5-141.5T480-720q-83 0-141.5 58.5T280-520h-20q-58 0-99 41t-41 99q0 58 41 99t99 41h100v80H260Zm220-280Z"/></svg></span>
+                    <div class="upload-text">Arrastra una imagen aquí</div>
+                    <div class="upload-subtext">o haz clic para seleccionar</div>
+                </div>
+
+                <!-- Comparison Container -->
+                <div class="comparison-container" id="comparisonContainer">
+                    <!-- Original Image -->
+                    <img id="originalImage" class="image-display" />
+                    
+                    <!-- Enhanced Overlay -->
+                    <div class="enhanced-overlay" id="enhancedOverlay">
+                        <img id="enhancedImage" class="enhanced-image" />
+                    </div>
+                    
+                    <!-- Comparison Slider -->
+                    <div class="comparison-slider" id="comparisonSlider">
+                        <div class="slider-handle">
+                            <span class="material-icons">drag_indicator</span>
+                        </div>
+                    </div>
+
+                    <!-- Image Labels -->
+                    <div class="image-labels">
+                        <div class="image-label">Original</div>
+                        <div class="image-label">Mejorada con IA</div>
+                    </div>
+
+                    <!-- Comparison Info -->
+                    <div class="comparison-info" id="comparisonInfo">
+                        Arrastra para comparar
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Derecho -->
+        <div class="right-panel" id="rightPanel">
+            <!-- Galería de Imágenes -->
+            <div class="panel-section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">
+                        <span class="material-icons">photo_library</span>
+                        Galería
+                    </div>
+                    <span class="material-icons collapse-icon">expand_less</span>
+                </div>
+                <div class="section-content">
+                    <div class="gallery-grid" id="galleryGrid">
+                        <!-- Gallery items will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración de Escala -->
+            <div class="panel-section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">
+                        <span class="material-icons">photo_size_select_large</span>
+                        Redimensionamiento
+                    </div>
+                    <span class="material-icons collapse-icon">expand_less</span>
+                </div>
+                <div class="section-content">
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Factor de Escala</span>
+                            <button class="scale-btn" onclick="showResolutionCalculator()" style="padding: 4px 8px; font-size: 11px;">
+                                <span class="material-icons" style="font-size: 14px;">calculate</span>
+                            </button>
+                        </div>
+                        <div class="scale-buttons">
+                            <button class="scale-btn" data-scale="0.5" onclick="setScale(0.5)">0.5x</button>
+                            <button class="scale-btn" data-scale="2" onclick="setScale(2)">2x</button>
+                            <button class="scale-btn active" data-scale="4" onclick="setScale(4)">4x</button>
+                            <button class="scale-btn" data-scale="6" onclick="setScale(6)">6x</button>
+                        </div>
+                        <input type="number" class="scale-input" id="customScale" placeholder="Escala personalizada" min="0.1" max="10" step="0.1" value="4" onchange="setCustomScale()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modelo de IA -->
+            <div class="panel-section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">
+                        <span class="material-icons">smart_toy</span>
+                        Modelo de IA
+                        <div class="toggle-switch active" id="aiToggle" onclick="toggleAI()"></div>
+                    </div>
+                    <span class="material-icons collapse-icon">expand_less</span>
+                </div>
+                <div class="section-content">
+                    <div class="control-group">
+                        <div class="control-label">Versión del Modelo</div>
+                        <div class="model-options">
+                            <button class="model-btn" data-model="granma-v1" onclick="setAIModel('granma-v1')">Granma v1</button>
+                            <button class="model-btn active" data-model="granma-v2-pro" onclick="setAIModel('granma-v2-pro')">Granma v2 Pro</button>
+                            <button class="model-btn" data-model="granma-ultra" onclick="setAIModel('granma-ultra')">Granma Ultra</button>
+                            <button class="model-btn" data-model="granma-studio" onclick="setAIModel('granma-studio')">Granma Studio</button>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">Tipo de Mejora</div>
+                        <div class="model-options">
+                            <button class="model-btn active" data-type="standard" onclick="setEnhancementType('standard')">Estándar</button>
+                            <button class="model-btn" data-type="lines" onclick="setEnhancementType('lines')">Líneas/Arte</button>
+                            <button class="model-btn" data-type="photo" onclick="setEnhancementType('photo')">Fotografía</button>
+                            <button class="model-btn" data-type="anime" onclick="setEnhancementType('anime')">Anime/Ilustración</button>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">Calidad de Procesamiento</div>
+                        <div class="quality-options">
+                            <button class="quality-btn" data-quality="fast" onclick="setQuality('fast')">Rápida</button>
+                            <button class="quality-btn" data-quality="balanced" onclick="setQuality('balanced')">Equilibrada</button>
+                            <button class="quality-btn active" data-quality="high" onclick="setQuality('high')">Alta</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Efectos y Mejoras -->
+            <div class="panel-section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">
+                        <span class="material-icons">tune</span>
+                        Efectos y Mejoras
+                    </div>
+                    <span class="material-icons collapse-icon">expand_less</span>
+                </div>
+                <div class="section-content">
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Nitidez</span>
+                            <span class="slider-value" id="sharpnessValue">50</span>
+                        </div>
+                        <div class="slider-control">
+                            <div class="slider" onclick="updateSlider(this, event, 'sharpness')">
+                                <div class="slider-track" style="width: 50%">
+                                    <div class="slider-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Reducción de Ruido</span>
+                            <span class="slider-value" id="denoiseValue">30</span>
+                        </div>
+                        <div class="slider-control">
+                            <div class="slider" onclick="updateSlider(this, event, 'denoise')">
+                                <div class="slider-track" style="width: 30%">
+                                    <div class="slider-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Mejora de Contraste</span>
+                            <span class="slider-value" id="contrastValue">40</span>
+                        </div>
+                        <div class="slider-control">
+                            <div class="slider" onclick="updateSlider(this, event, 'contrast')">
+                                <div class="slider-track" style="width: 40%">
+                                    <div class="slider-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Saturación de Color</span>
+                            <span class="slider-value" id="saturationValue">50</span>
+                        </div>
+                        <div class="slider-control">
+                            <div class="slider" onclick="updateSlider(this, event, 'saturation')">
+                                <div class="slider-track" style="width: 50%">
+                                    <div class="slider-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Preservación de Detalles</span>
+                            <span class="slider-value" id="detailValue">70</span>
+                        </div>
+                        <div class="slider-control">
+                            <div class="slider" onclick="updateSlider(this, event, 'detail')">
+                                <div class="slider-track" style="width: 70%">
+                                    <div class="slider-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración Avanzada -->
+            <div class="panel-section collapsed">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">
+                        <span class="material-icons">settings</span>
+                        Configuración Avanzada
+                    </div>
+                    <span class="material-icons collapse-icon">expand_less</span>
+                </div>
+                <div class="section-content">
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Fuerza de IA</span>
+                            <span class="slider-value" id="aiStrengthValue">80</span>
+                        </div>
+                        <div class="slider-control">
+                            <div class="slider" onclick="updateSlider(this, event, 'aiStrength')">
+                                <div class="slider-track" style="width: 80%">
+                                    <div class="slider-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Corrección de Color</span>
+                            <div class="toggle-switch active" id="colorCorrectionToggle" onclick="toggleColorCorrection()"></div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Optimización de Rostros</span>
+                            <div class="toggle-switch" id="faceEnhanceToggle" onclick="toggleFaceEnhance()"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <button class="process-btn" id="processBtn" onclick="enhanceImage()" disabled>
+                <span class="material-icons">auto_fix_high</span>
+                Mejorar Imagen
+            </button>
+
+            <button class="save-btn" id="saveBtn" onclick="saveImage()" disabled>
+                <span class="material-icons">download</span>
+                Guardar Imagen
+            </button>
+        </div>
+    </div>
+
+    <!-- Barra Inferior -->
+    <div class="bottom-bar">
+        <div class="bottom-info">
+            <span class="material-icons">check_circle</span>
+            <span id="originalInfo">Sin imagen</span>
+        </div>
+        <div class="bottom-info">
+            <span class="material-icons">settings</span>
+            <span id="scaleInfo">Escala 4.00</span>
+        </div>
+        <div class="bottom-info">
+            <span class="material-icons">photo_size_select_actual</span>
+            <span id="enhancedInfo">Resultado pendiente</span>
+        </div>
+        <div class="bottom-info">
+            <span class="material-icons" onclick="toggleSound()" style="cursor: pointer;" id="soundIcon">volume_up</span>
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*">
+
+    <!-- Modals -->
+    <div class="modal" id="resolutionModal" style="top: 50%; left: 50%; transform: translate(-50%, -50%);">
+        <h3 style="margin-bottom: 15px; color: white;">Calculadora de Resolución</h3>
+        <div id="resolutionContent" style="color: #ccc; line-height: 1.5;"></div>
+        <button onclick="closeModal('resolutionModal')" style="margin-top: 15px; background: white; color: black; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Cerrar</button>
+    </div>
+
+    <div class="modal" id="galleryModal" style="top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; max-width: 600px;">
+        <h3 style="margin-bottom: 15px; color: white;">Galería de Imágenes</h3>
+        <div id="galleryModalContent" style="max-height: 400px; overflow-y: auto;">
+            <div class="gallery-grid" id="modalGalleryGrid"></div>
+        </div>
+        <button onclick="closeModal('galleryModal')" style="margin-top: 15px; background: white; color: black; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Cerrar</button>
+    </div>
+
+    <div class="modal" id="authModal" style="top: 50%; left: 50%; transform: translate(-50%, -50%);">
+    <button class="auth-close" onclick="closeModal('authModal')">
+        <span class="material-icons">close</span>
+    </button>
+    
+    <div class="auth-container">
+    <div class="auth-left"></div>
+             
+    <div class="auth-right">
+        <div class="auth-content">
+            <div class="auth-logo">
+                <div class="auth-logo-text">Granma</div>
+                <div class="auth-logo-subtitle">Mejorador de Imágenes IA</div>
+            </div>
+
+            <div class="auth-tabs">
+                <button id="loginTab" class="auth-tab active" onclick="switchTab('login')">
+                    Iniciar Sesión
+                </button>
+                <button id="registerTab" class="auth-tab" onclick="switchTab('register')">
+                    Registrarse
+                </button>
+            </div>
+                     
+            <div id="loginForm" class="auth-form">
+                <div class="flex-column">
+                    <label>Correo Electrónico</label>
+                    <div class="inputForm">
+                        <span class="material-icons">email</span>
+                        <input type="email" id="loginEmail" class="auth-input" placeholder="Ingresa tu correo electrónico" required />
+                    </div>
+                </div>
+
+                <div class="flex-column">
+                    <label>Contraseña</label>
+                    <div class="inputForm">
+                        <span class="material-icons">lock</span>
+                        <input type="password" id="loginPassword" class="auth-input" placeholder="Ingresa tu contraseña" required />
+                    </div>
+                </div>
+
+                <div class="flex-row">    
+                    <span class="forgot-link">¿Olvidaste tu contraseña?</span>
+                </div>
+
+                <button onclick="handleLogin()" class="auth-button">Iniciar Sesión</button>
+            </div>
+                         
+            <div id="registerForm" class="auth-form" style="display: none;">
+                <div class="flex-column">
+                    <label>Nombre Completo</label>
+                    <div class="inputForm">
+                        <span class="material-icons">person</span>
+                        <input type="text" id="registerName" class="auth-input" placeholder="Ingresa tu nombre completo" required />
+                    </div>
+                </div>
+
+                <div class="flex-column">
+                    <label>Correo Electrónico</label>
+                    <div class="inputForm">
+                        <span class="material-icons">email</span>
+                        <input type="email" id="registerEmail" class="auth-input" placeholder="Ingresa tu correo electrónico" required />
+                    </div>
+                </div>
+
+                <div class="flex-column">
+                    <label>Contraseña</label>
+                    <div class="inputForm">
+                        <span class="material-icons">lock</span>
+                        <input type="password" id="registerPassword" class="auth-input" placeholder="Ingresa tu contraseña" required />
+                    </div>
+                </div>
+
+                <button onclick="handleRegister()" class="auth-button">Crear Cuenta</button>
+            </div>
+
+            <div class="auth-footer">
+                Al continuar, aceptas nuestros términos y condiciones
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+<div class="modal" id="editProfileModal" style="top: 50%; left: 50%; transform: translate(-50%, -50%); width: 400px;">
+    <h3 style="margin-bottom: 15px; color: white;">Editar Perfil</h3>
+    <input type="text" id="editName" placeholder="Nuevo nombre" class="scale-input" style="margin-bottom: 10px;">
+    <button onclick="updateName()" class="process-btn" style="margin-bottom: 20px;">Actualizar Nombre</button>
+    <h4 style="margin-bottom: 10px; color: white;">Cambiar Contraseña</h4>
+    <input type="password" id="oldPassword" placeholder="Contraseña actual" class="scale-input" style="margin-bottom: 10px;">
+    <input type="password" id="newPassword" placeholder="Nueva contraseña" class="scale-input" style="margin-bottom: 10px;">
+    <input type="password" id="confirmPassword" placeholder="Confirmar nueva contraseña" class="scale-input" style="margin-bottom: 20px;">
+    <button onclick="changePassword()" class="process-btn">Cambiar Contraseña</button>
+</div>
+
+    <script>
+        class ImageEnhancer {
+            constructor() {
+                this.originalImage = null;
+                this.enhancedImage = null;
+                this.currentScale = 4;
+                this.currentAIModel = 'granma-v2-pro';
+                this.currentEnhancementType = 'standard';
+                this.currentQuality = 'high';
+                this.currentViewMode = 'comparison';
+                this.isProcessing = false;
+                this.aiEnabled = true;
+                this.zoomLevel = 100;
+                this.soundEnabled = true;
+                this.gallery = [];
+                this.currentImageId = null;
+                this.user = null;
+                
+                // Enhancement settings
+                this.settings = {
+                    sharpness: 50,
+                    denoise: 30,
+                    contrast: 40,
+                    saturation: 50,
+                    detail: 70,
+                    aiStrength: 80,
+                    colorCorrection: true,
+                    faceEnhance: false
+                };
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.loadGallery();
+                this.loadSettings();
+                this.loadUser();
+                this.updateUIForLogin();
+            }
+
+            initializeElements() {
+                this.uploadArea = document.getElementById('uploadArea');
+                this.fileInput = document.getElementById('fileInput');
+                this.originalImg = document.getElementById('originalImage');
+                this.enhancedImg = document.getElementById('enhancedImage');
+                this.processBtn = document.getElementById('processBtn');
+                this.saveBtn = document.getElementById('saveBtn');
+                this.comparisonSlider = document.getElementById('comparisonSlider');
+                this.enhancedOverlay = document.getElementById('enhancedOverlay');
+                this.comparisonContainer = document.getElementById('comparisonContainer');
+                this.progressBar = document.getElementById('progressBar');
+                this.comparisonInfo = document.getElementById('comparisonInfo');
+                this.galleryGrid = document.getElementById('galleryGrid');
+                this.modalOverlay = document.getElementById('modalOverlay');
+            }
+
+            setupEventListeners() {
+                // Upload area events
+                this.uploadArea.addEventListener('click', () => this.fileInput.click());
+                this.uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
+                this.uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                this.uploadArea.addEventListener('drop', this.handleDrop.bind(this));
+                
+                // File input
+                this.fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+                
+                // Comparison slider
+                this.setupComparisonSlider();
+                
+                // Keyboard shortcuts
+                document.addEventListener('keydown', this.handleKeyboard.bind(this));
+                
+                // Click outside dropdown to close
+                document.addEventListener('click', this.handleOutsideClick.bind(this));
+                
+                // Modal overlay click
+                this.modalOverlay.addEventListener('click', () => this.closeAllModals());
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                this.uploadArea.classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                e.preventDefault();
+                this.uploadArea.classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                this.uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    this.loadImage(files[0]);
+                }
+            }
+
+            handleFileSelect(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    this.loadImage(file);
+                }
+            }
+
+            loadImage(file) {
+                if (!file.type.startsWith('image/')) {
+                    this.showNotification('Por favor selecciona un archivo de imagen válido.', 'error');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.originalImage = e.target.result;
+                    this.originalImg.src = this.originalImage;
+                    this.uploadArea.style.display = 'none';
+                    this.comparisonContainer.classList.add('active');
+                    this.processBtn.disabled = false;
+                    
+                    // Save to gallery
+                    this.saveToGallery(file.name, this.originalImage);
+                    
+                    // Update info
+                    this.updateImageInfo(file);
+                    
+                    // Reset enhanced image
+                    this.enhancedImage = null;
+                    this.enhancedImg.src = '';
+                    this.saveBtn.disabled = true;
+                    this.enhancedOverlay.style.opacity = '0.5';
+                    this.comparisonInfo.textContent = 'Procesa la imagen para ver la mejora';
+                    
+                    this.showNotification('Imagen cargada correctamente', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            saveToGallery(name, imageData) {
+                const imageId = Date.now().toString();
+                const imageItem = {
+                    id: imageId,
+                    name: name,
+                    data: imageData,
+                    timestamp: new Date().toISOString()
+                };
+                
+                this.gallery.unshift(imageItem);
+                if (this.gallery.length > 20) { // Limit gallery to 20 images
+                    this.gallery = this.gallery.slice(0, 20);
+                }
+                
+                this.currentImageId = imageId;
+                this.saveGallery();
+                this.updateGalleryDisplay();
+            }
+
+            loadGallery() {
+                try {
+                    const saved = localStorage.getItem('granma_gallery');
+                    if (saved) {
+                        this.gallery = JSON.parse(saved);
+                    }
+                } catch (e) {
+                    console.error('Error loading gallery:', e);
+                    this.gallery = [];
+                }
+                this.updateGalleryDisplay();
+            }
+
+            saveGallery() {
+                try {
+                    localStorage.setItem('granma_gallery', JSON.stringify(this.gallery));
+                } catch (e) {
+                    console.error('Error saving gallery:', e);
+                    this.showNotification('Error al guardar en la galería', 'error');
+                }
+            }
+
+            updateGalleryDisplay() {
+                this.galleryGrid.innerHTML = '';
+                
+                this.gallery.forEach(item => {
+                    const galleryItem = document.createElement('div');
+                    galleryItem.className = 'gallery-item';
+                    if (item.id === this.currentImageId) {
+                        galleryItem.classList.add('active');
+                    }
+                    
+                    galleryItem.innerHTML = `
+                        <img src="${item.data}" alt="${item.name}">
+                        <button class="delete-btn" onclick="event.stopPropagation(); enhancer.deleteFromGallery('${item.id}')">×</button>
+                    `;
+                    
+                    galleryItem.addEventListener('click', () => this.loadFromGallery(item.id));
+                    this.galleryGrid.appendChild(galleryItem);
+                });
+            }
+
+            loadFromGallery(imageId) {
+                const item = this.gallery.find(img => img.id === imageId);
+                if (item) {
+                    this.originalImage = item.data;
+                    this.originalImg.src = this.originalImage;
+                    this.uploadArea.style.display = 'none';
+                    this.comparisonContainer.classList.add('active');
+                    this.processBtn.disabled = false;
+                    this.currentImageId = imageId;
+                    
+                    // Reset enhanced image
+                    this.enhancedImage = null;
+                    this.enhancedImg.src = '';
+                    this.saveBtn.disabled = true;
+                    this.enhancedOverlay.style.opacity = '0.5';
+                    this.comparisonInfo.textContent = 'Procesa la imagen para ver la mejora';
+                    
+                    // Update info
+                    const img = new Image();
+                    img.onload = () => {
+                        document.getElementById('originalInfo').textContent = `${img.width}x${img.height}px`;
+                        const newWidth = Math.round(img.width * this.currentScale);
+                        const newHeight = Math.round(img.height * this.currentScale);
+                        document.getElementById('enhancedInfo').textContent = `${newWidth}x${newHeight}px (objetivo)`;
+                    };
+                    img.src = this.originalImage;
+                    
+                    this.updateGalleryDisplay();
+                    this.showNotification('Imagen cargada desde la galería', 'info');
+                }
+            }
+
+            deleteFromGallery(imageId) {
+                this.gallery = this.gallery.filter(img => img.id !== imageId);
+                this.saveGallery();
+                this.updateGalleryDisplay();
+                
+                if (imageId === this.currentImageId) {
+                    this.currentImageId = null;
+                }
+                
+                this.showNotification('Imagen eliminada de la galería', 'info');
+            }
+
+            updateImageInfo(file) {
+                const img = new Image();
+                img.onload = () => {
+                    document.getElementById('originalInfo').textContent = `${img.width}x${img.height}px`;
+                    const newWidth = Math.round(img.width * this.currentScale);
+                    const newHeight = Math.round(img.height * this.currentScale);
+                    const status = this.enhancedImage ? '' : ' (objetivo)';
+                    document.getElementById('enhancedInfo').textContent = `${newWidth}x${newHeight}px${status}`;
+                };
+                img.src = this.originalImage;
+            }
+
+            setupComparisonSlider() {
+    let isDragging = false;
+    
+    const startDrag = (e) => {
+        isDragging = true;
+        e.preventDefault();
+        document.body.style.cursor = 'ew-resize';
+    };
+    
+    const drag = (e) => {
+        if (!isDragging) return;
+        
+        const container = this.comparisonContainer;
+        const rect = container.getBoundingClientRect();
+        
+        // Obtener coordenada X tanto para mouse como touch
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const x = clientX - rect.left;
+        const percentage = Math.max(0, Math.min(100, (x / rect.width) * 100));
+        
+        this.comparisonSlider.style.left = `${percentage}%`;
+        this.enhancedOverlay.style.clipPath = `inset(0 0% 0 ${percentage}%)`;
+        
+        // Update info
+        if (this.enhancedImage) {
+            this.comparisonInfo.textContent = percentage > 50 ? 'Original' : 'Mejorada con IA';
+        }
+    };
+    
+    const endDrag = () => {
+        if (isDragging) {
+            isDragging = false;
+            document.body.style.cursor = 'default';
+        }
+    };
+    
+    // Mouse events
+    this.comparisonSlider.addEventListener('mousedown', startDrag);
+    document.addEventListener('mousemove', drag);
+    document.addEventListener('mouseup', endDrag);
+    
+    // Touch events
+    this.comparisonSlider.addEventListener('touchstart', startDrag);
+    document.addEventListener('touchmove', drag);
+    document.addEventListener('touchend', endDrag);
+}
+
+            async enhanceImage() {
+                if (!this.originalImage || this.isProcessing) return;
+                
+                if (!this.aiEnabled) {
+                    this.showNotification('La IA está desactivada. Actívala para mejorar la imagen.', 'warning');
+                    return;
+                }
+                
+                this.isProcessing = true;
+                this.processBtn.disabled = true;
+                this.processBtn.innerHTML = `
+                    <span class="material-icons">hourglass_empty</span>
+                    Procesando...
+                `;
+                
+                // Show progress
+                this.showProgress();
+                
+                try {
+                    // Show processing notification
+                    this.showNotification(`Procesando con ${this.currentAIModel}...`, 'info');
+                    
+                    // Simulate AI processing with realistic delay based on quality
+                    await this.simulateProcessing();
+                    
+                    // Create enhanced version
+                    this.enhancedImage = await this.createEnhancedImage();
+                    
+                    // Display enhanced image
+                    this.enhancedImg.src = this.enhancedImage;
+                    this.enhancedOverlay.style.opacity = '1';
+                    
+                    // Enable save button
+                    this.saveBtn.disabled = false;
+                    
+                    // Update info
+                    this.updateEnhancedInfo();
+                    this.comparisonInfo.textContent = 'Arrastra para comparar';
+                    
+                    this.showNotification('Imagen mejorada correctamente', 'success');
+                    
+                } catch (error) {
+                    console.error('Error enhancing image:', error);
+                    this.showNotification('Error al procesar la imagen. Intenta de nuevo.', 'error');
+                } finally {
+                    this.isProcessing = false;
+                    this.processBtn.disabled = false;
+                    this.processBtn.innerHTML = `
+                        <span class="material-icons">auto_fix_high</span>
+                        Mejorar Imagen
+                    `;
+                    this.hideProgress();
+                }
+            }
+
+            async simulateProcessing() {
+                return new Promise(resolve => {
+                    let progress = 0;
+                    const duration = this.getProcessingDuration();
+                    const steps = 50;
+                    const stepTime = duration / steps;
+                    
+                    const interval = setInterval(() => {
+                        progress += Math.random() * 3 + 1;
+                        if (progress >= 100) {
+                            progress = 100;
+                            clearInterval(interval);
+                            resolve();
+                        }
+                        this.updateProgress(progress);
+                    }, stepTime);
+                });
+            }
+
+            getProcessingDuration() {
+                const qualityMultiplier = {
+                    'fast': 1000,
+                    'balanced': 2000,
+                    'high': 3500
+                };
+                return qualityMultiplier[this.currentQuality] || 2000;
+            }
+
+            async createEnhancedImage() {
+                return new Promise((resolve) => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    
+                    img.onload = () => {
+                        // Calculate new dimensions
+                        const newWidth = Math.round(img.width * this.currentScale);
+                        const newHeight = Math.round(img.height * this.currentScale);
+                        
+                        canvas.width = newWidth;
+                        canvas.height = newHeight;
+                        
+                        // Apply upscaling algorithm based on AI model and settings
+                        this.applyAdvancedUpscaling(ctx, img, newWidth, newHeight);
+                        
+                        resolve(canvas.toDataURL('image/png'));
+                    };
+                    
+                    img.src = this.originalImage;
+                });
+            }
+
+            applyAdvancedUpscaling(ctx, img, width, height) {
+                // Step 1: Initial upscaling with high-quality interpolation
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                // Step 2: Apply enhancement filters based on settings
+                let imageData = ctx.getImageData(0, 0, width, height);
+                
+                // Apply enhancement based on AI model
+                switch (this.currentAIModel) {
+                    case 'granma-v1':
+                        imageData = this.applyBasicEnhancement(imageData);
+                        break;
+                    case 'granma-v2-pro':
+                        imageData = this.applyProEnhancement(imageData);
+                        break;
+                    case 'granma-ultra':
+                        imageData = this.applyUltraEnhancement(imageData);
+                        break;
+                    case 'granma-studio':
+                        imageData = this.applyStudioEnhancement(imageData);
+                        break;
+                }
+                
+                // Apply user settings
+                imageData = this.applyUserSettings(imageData);
+                
+                ctx.putImageData(imageData, 0, 0);
+            }
+
+            applyBasicEnhancement(imageData) {
+                // Basic sharpening and noise reduction
+                if (this.settings.sharpness > 0) {
+                    imageData = this.applySharpenFilter(imageData, this.settings.sharpness / 100);
+                }
+                return imageData;
+            }
+
+            applyProEnhancement(imageData) {
+                // More advanced processing
+                if (this.settings.denoise > 0) {
+                    imageData = this.applyNoiseReduction(imageData, this.settings.denoise / 100);
+                }
+                if (this.settings.sharpness > 0) {
+                    imageData = this.applyAdaptiveSharpening(imageData, this.settings.sharpness / 100);
+                }
+                return imageData;
+            }
+
+            applyUltraEnhancement(imageData) {
+                // Ultra quality processing
+                imageData = this.applyEdgePreservation(imageData);
+                if (this.settings.detail > 0) {
+                    imageData = this.applyDetailEnhancement(imageData, this.settings.detail / 100);
+                }
+                return this.applyProEnhancement(imageData);
+            }
+
+            applyStudioEnhancement(imageData) {
+                // Studio-grade processing
+                if (this.settings.faceEnhance) {
+                    imageData = this.applyFaceEnhancement(imageData);
+                }
+                imageData = this.applyUltraEnhancement(imageData);
+                return this.applyColorGrading(imageData);
+            }
+
+            applyUserSettings(imageData) {
+                if (this.settings.contrast !== 50) {
+                    imageData = this.applyContrastAdjustment(imageData, (this.settings.contrast - 50) / 50);
+                }
+                
+                if (this.settings.saturation !== 50) {
+                    imageData = this.applySaturationAdjustment(imageData, (this.settings.saturation - 50) / 50);
+                }
+                
+                if (this.settings.colorCorrection) {
+                    imageData = this.applyColorCorrection(imageData);
+                }
+                
+                return imageData;
+            }
+
+            applySharpenFilter(imageData, intensity) {
+                const data = imageData.data;
+                const width = imageData.width;
+                const height = imageData.height;
+                const output = new ImageData(width, height);
+                
+                const kernel = [
+                    0, -intensity, 0,
+                    -intensity, 1 + 4 * intensity, -intensity,
+                    0, -intensity, 0
+                ];
+                
+                for (let y = 1; y < height - 1; y++) {
+                    for (let x = 1; x < width - 1; x++) {
+                        for (let c = 0; c < 3; c++) {
+                            let sum = 0;
+                            for (let ky = -1; ky <= 1; ky++) {
+                                for (let kx = -1; kx <= 1; kx++) {
+                                    const pixel = ((y + ky) * width + (x + kx)) * 4 + c;
+                                    sum += data[pixel] * kernel[(ky + 1) * 3 + (kx + 1)];
+                                }
+                            }
+                            const outputPixel = (y * width + x) * 4 + c;
+                            output.data[outputPixel] = Math.max(0, Math.min(255, sum));
+                        }
+                        output.data[(y * width + x) * 4 + 3] = data[(y * width + x) * 4 + 3]; // Alpha
+                    }
+                }
+                
+                return output;
+            }
+
+            applyNoiseReduction(imageData, intensity) {
+                const data = imageData.data;
+                const width = imageData.width;
+                const height = imageData.height;
+                const output = new ImageData(width, height);
+                
+                // Simple bilateral filter approximation
+                const radius = Math.max(1, Math.floor(intensity * 3));
+                
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        for (let c = 0; c < 3; c++) {
+                            let sum = 0;
+                            let weightSum = 0;
+                            
+                            for (let dy = -radius; dy <= radius; dy++) {
+                                for (let dx = -radius; dx <= radius; dx++) {
+                                    const ny = Math.max(0, Math.min(height - 1, y + dy));
+                                    const nx = Math.max(0, Math.min(width - 1, x + dx));
+                                    
+                                    const centerPixel = (y * width + x) * 4 + c;
+                                    const neighborPixel = (ny * width + nx) * 4 + c;
+                                    
+                                    const spatialWeight = Math.exp(-(dx * dx + dy * dy) / (2 * radius * radius));
+                                    const colorDiff = Math.abs(data[centerPixel] - data[neighborPixel]);
+                                    const colorWeight = Math.exp(-(colorDiff * colorDiff) / (2 * 50 * 50));
+                                    
+                                    const weight = spatialWeight * colorWeight;
+                                    sum += data[neighborPixel] * weight;
+                                    weightSum += weight;
+                                }
+                            }
+                            
+                            const outputPixel = (y * width + x) * 4 + c;
+                            output.data[outputPixel] = sum / weightSum;
+                        }
+                        output.data[(y * width + x) * 4 + 3] = data[(y * width + x) * 4 + 3]; // Alpha
+                    }
+                }
+                
+                return output;
+            }
+
+            applyAdaptiveSharpening(imageData, intensity) {
+                // Enhanced sharpening that adapts to local image content
+                return this.applySharpenFilter(imageData, intensity * 0.8);
+            }
+
+            applyDetailEnhancement(imageData, intensity) {
+                // Enhance fine details using unsharp masking
+                const data = imageData.data;
+                const blurred = this.applyGaussianBlur(imageData, 1);
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    for (let c = 0; c < 3; c++) {
+                        const original = data[i + c];
+                        const blur = blurred.data[i + c];
+                        const detail = original - blur;
+                        data[i + c] = Math.max(0, Math.min(255, original + detail * intensity));
+                    }
+                }
+                
+                return imageData;
+            }
+
+            applyEdgePreservation(imageData) {
+                // Preserve edges while smoothing other areas
+                return this.applyNoiseReduction(imageData, 0.3);
+            }
+
+            applyFaceEnhancement(imageData) {
+                // Simple face enhancement (in a real implementation, this would use face detection)
+                return this.applyDetailEnhancement(imageData, 0.6);
+            }
+
+            applyColorGrading(imageData) {
+                // Professional color grading
+                const data = imageData.data;
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    // Subtle color grading adjustments
+                    data[i] = Math.max(0, Math.min(255, data[i] * 1.02)); // Red
+                    data[i + 1] = Math.max(0, Math.min(255, data[i + 1] * 1.01)); // Green
+                    data[i + 2] = Math.max(0, Math.min(255, data[i + 2] * 0.99)); // Blue
+                }
+                
+                return imageData;
+            }
+
+            applyContrastAdjustment(imageData, factor) {
+                const data = imageData.data;
+                const contrast = (factor + 1) * (factor + 1) / (factor + 1 - factor);
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    for (let c = 0; c < 3; c++) {
+                        let value = data[i + c] / 255;
+                        value = (value - 0.5) * contrast + 0.5;
+                        data[i + c] = Math.max(0, Math.min(255, value * 255));
+                    }
+                }
+                
+                return imageData;
+            }
+
+            applySaturationAdjustment(imageData, factor) {
+                const data = imageData.data;
+                const saturation = 1 + factor;
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    
+                    const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                    
+                    data[i] = Math.max(0, Math.min(255, gray + saturation * (r - gray)));
+                    data[i + 1] = Math.max(0, Math.min(255, gray + saturation * (g - gray)));
+                    data[i + 2] = Math.max(0, Math.min(255, gray + saturation * (b - gray)));
+                }
+                
+                return imageData;
+            }
+
+            applyColorCorrection(imageData) {
+                const data = imageData.data;
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    // Simple white balance correction
+                    data[i] = Math.max(0, Math.min(255, data[i] * 1.01));
+                    data[i + 1] = Math.max(0, Math.min(255, data[i + 1] * 1.00));
+                    data[i + 2] = Math.max(0, Math.min(255, data[i + 2] * 0.99));
+                }
+                
+                return imageData;
+            }
+
+            applyGaussianBlur(imageData, radius) {
+                const data = imageData.data;
+                const width = imageData.width;
+                const height = imageData.height;
+                const output = new ImageData(width, height);
+                
+                // Simple box blur approximation
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        for (let c = 0; c < 3; c++) {
+                            let sum = 0;
+                            let count = 0;
+                            
+                            for (let dy = -radius; dy <= radius; dy++) {
+                                for (let dx = -radius; dx <= radius; dx++) {
+                                    const ny = Math.max(0, Math.min(height - 1, y + dy));
+                                    const nx = Math.max(0, Math.min(width - 1, x + dx));
+                                    
+                                    sum += data[(ny * width + nx) * 4 + c];
+                                    count++;
+                                }
+                            }
+                            
+                            output.data[(y * width + x) * 4 + c] = sum / count;
+                        }
+                        output.data[(y * width + x) * 4 + 3] = data[(y * width + x) * 4 + 3];
+                    }
+                }
+                
+                return output;
+            }
+
+            updateEnhancedInfo() {
+                if (this.enhancedImage) {
+                    const img = new Image();
+                    img.onload = () => {
+                        document.getElementById('enhancedInfo').textContent = `${img.width}x${img.height}px`;
+                    };
+                    img.src = this.enhancedImage;
+                }
+            }
+
+            showProgress() {
+                this.progressBar.style.width = '0%';
+                this.progressBar.style.opacity = '1';
+            }
+
+            updateProgress(percentage) {
+                this.progressBar.style.width = `${percentage}%`;
+            }
+
+            hideProgress() {
+                setTimeout(() => {
+                    this.progressBar.style.opacity = '0';
+                    setTimeout(() => {
+                        this.progressBar.style.width = '0%';
+                    }, 300);
+                }, 500);
+            }
+
+            saveImage() {
+                if (!this.enhancedImage) return;
+                
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+                link.download = `granma_enhanced_${timestamp}.png`;
+                link.href = this.enhancedImage;
+                link.click();
+                
+                this.showNotification('Imagen guardada correctamente', 'success');
+                
+                if (this.soundEnabled) {
+                    console.log('🔊 Imagen guardada');
+                }
+            }
+
+            showNotification(message, type = 'info', persistent = false) {
+    const container = document.getElementById('notificationContainer');
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    
+    const icon = {
+        'success': 'check_circle',
+        'error': 'error',
+        'warning': 'warning',
+        'info': 'info'
+    }[type] || 'info';
+    
+    notification.innerHTML = `
+        <span class="material-icons">${icon}</span>
+        <span>${message}</span>
+    `;
+    
+    // Añadir al principio del contenedor (arriba)
+    container.insertBefore(notification, container.firstChild);
+    
+    // Limitar a máximo 5 notificaciones
+    const notifications = container.querySelectorAll('.notification');
+    if (notifications.length > 5) {
+        notifications[notifications.length - 1].remove();
+    }
+    
+    // Animate in
+    requestAnimationFrame(() => {
+        notification.classList.add('show');
+    });
+    
+    if (persistent) {
+        const closeBtn = document.createElement('span');
+        closeBtn.className = 'material-icons';
+        closeBtn.textContent = 'close';
+        closeBtn.style.cursor = 'pointer';
+        closeBtn.style.marginLeft = 'auto';
+        closeBtn.onclick = () => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        };
+        notification.appendChild(closeBtn);
+    } else {
+        // Remove after 4 seconds
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }, 4000);
+    }
+}
+
+            loadSettings() {
+                try {
+                    const saved = localStorage.getItem('granma_settings');
+                    if (saved) {
+                        const settings = JSON.parse(saved);
+                        Object.assign(this.settings, settings);
+                        this.updateSettingsUI();
+                    }
+                } catch (e) {
+                    console.error('Error loading settings:', e);
+                }
+            }
+
+            saveSettings() {
+                try {
+                    localStorage.setItem('granma_settings', JSON.stringify(this.settings));
+                } catch (e) {
+                    console.error('Error saving settings:', e);
+                }
+            }
+
+            updateSettingsUI() {
+                // Update all sliders and toggles
+                Object.keys(this.settings).forEach(key => {
+                    if (typeof this.settings[key] === 'number') {
+                        const valueElement = document.getElementById(`${key}Value`);
+                        const slider = document.querySelector(`[onclick*="${key}"]`);
+                        if (valueElement) {
+                            valueElement.textContent = this.settings[key];
+                        }
+                        if (slider) {
+                            const track = slider.querySelector('.slider-track');
+                            if (track) {
+                                track.style.width = `${this.settings[key]}%`;
+                            }
+                        }
+                    } else if (typeof this.settings[key] === 'boolean') {
+                        const toggle = document.getElementById(`${key}Toggle`);
+                        if (toggle) {
+                            toggle.classList.toggle('active', this.settings[key]);
+                        }
+                    }
+                });
+            }
+
+            handleKeyboard(e) {
+                if (e.ctrlKey || e.metaKey) {
+                    switch (e.key) {
+                        case 'o':
+                            e.preventDefault();
+                            this.fileInput.click();
+                            break;
+                        case 's':
+                            e.preventDefault();
+                            if (!this.saveBtn.disabled) {
+                                this.saveImage();
+                            }
+                            break;
+                        case 'Enter':
+                            e.preventDefault();
+                            if (!this.processBtn.disabled) {
+                                this.enhanceImage();
+                            }
+                            break;
+                    }
+                }
+                
+                // Arrow keys for slider
+                if (this.enhancedImage && this.currentViewMode === 'comparison') {
+                    const currentLeft = parseFloat(this.comparisonSlider.style.left) || 50;
+                    let newLeft = currentLeft;
+                    
+                    switch (e.key) {
+                        case 'ArrowLeft':
+                            newLeft = Math.max(0, currentLeft - 5);
+                            break;
+                        case 'ArrowRight':
+                            newLeft = Math.min(100, currentLeft + 5);
+                            break;
+                    }
+                    
+                    if (newLeft !== currentLeft) {
+                        this.comparisonSlider.style.left = `${newLeft}%`;
+                        this.enhancedOverlay.style.clipPath = `inset(0 0% 0 ${newLeft}%)`;
+                        e.preventDefault();
+                    }
+                }
+            }
+
+            handleOutsideClick(e) {
+                // Close dropdowns when clicking outside
+                if (!e.target.closest('.menu-item')) {
+                    this.closeAllDropdowns();
+                }
+                if (!e.target.closest('#zoomControl')) {
+                    this.closeZoomDropdown();
+                }
+            }
+
+            closeAllDropdowns() {
+                document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                    menu.style.display = 'none';
+                });
+            }
+
+            closeZoomDropdown() {
+                document.getElementById('zoomDropdown').style.display = 'none';
+            }
+
+            closeAllModals() {
+                document.querySelectorAll('.modal').forEach(modal => {
+                    modal.style.display = 'none';
+                });
+                this.modalOverlay.style.display = 'none';
+            }
+
+            loadUser() {
+                try {
+                    const saved = localStorage.getItem('granma_user');
+                    if (saved) {
+                        this.user = JSON.parse(saved);
+                    }
+                } catch (e) {
+                    console.error('Error loading user:', e);
+                }
+            }
+
+            updateUIForLogin() {
+                if (this.user) {
+                    // Logged in
+                    document.getElementById('userAvatar').innerText = this.user.name.charAt(0).toUpperCase();
+                    document.getElementById('userName').innerText = this.user.name;
+                    document.getElementById('userEmail').innerText = this.user.email;
+                    const loginBtn = document.getElementById('loginMenu');
+                    if (loginBtn) loginBtn.style.display = 'none';
+                    document.getElementById('accountMenu').style.display = 'block';
+                } else {
+                    // Not logged in
+                    if (!document.getElementById('loginMenu')) {
+                        const menuBar = document.querySelector('.menu-bar');
+                        const loginItem = document.createElement('div');
+                        loginItem.id = 'loginMenu';
+                        loginItem.className = 'menu-item';
+                        loginItem.textContent = 'Iniciar Sesión';
+                        loginItem.onclick = showAuthModal;
+                        menuBar.appendChild(loginItem);
+                    }
+                    document.getElementById('accountMenu').style.display = 'none';
+                    setTimeout(() => {
+                        if (!this.user) {
+                            this.showNotification('Inicia sesión para mejorar tu experiencia y guardar tus preferencias.', 'info', true);
+                        }
+                    }, 60000);
+                }
+            }
+        }
+
+        // Global functions for UI interactions
+        let enhancer;
+
+        function setScale(scale) {
+            enhancer.currentScale = scale;
+            document.getElementById('customScale').value = scale;
+            document.getElementById('scaleInfo').textContent = `Escala ${scale.toFixed(2)}`;
+            
+            // Update active scale button
+            document.querySelectorAll('.scale-btn[data-scale]').forEach(btn => {
+                btn.classList.toggle('active', parseFloat(btn.dataset.scale) === scale);
+            });
+            
+            // Update enhanced info if image is loaded
+            if (enhancer.originalImage) {
+                const img = new Image();
+                img.onload = () => {
+                    const newWidth = Math.round(img.width * scale);
+                    const newHeight = Math.round(img.height * scale);
+                    const status = enhancer.enhancedImage ? '' : ' (objetivo)';
+                    document.getElementById('enhancedInfo').textContent = `${newWidth}x${newHeight}px${status}`;
+                };
+                img.src = enhancer.originalImage;
+            }
+            
+            enhancer.showNotification(`Escala cambiada a ${scale}x`, 'info');
+        }
+
+        function setCustomScale() {
+            const scale = parseFloat(document.getElementById('customScale').value) || 4;
+            setScale(scale);
+        }
+
+        function setAIModel(model) {
+            enhancer.currentAIModel = model;
+            document.querySelectorAll('.model-btn[data-model]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.model === model);
+            });
+            
+            const modelNames = {
+                'granma-v1': 'Granma v1',
+                'granma-v2-pro': 'Granma v2 Pro',
+                'granma-ultra': 'Granma Ultra',
+                'granma-studio': 'Granma Studio'
+            };
+            
+            enhancer.showNotification(`Modelo cambiado a ${modelNames[model]}`, 'info');
+        }
+
+        function setEnhancementType(type) {
+            enhancer.currentEnhancementType = type;
+            document.querySelectorAll('.model-btn[data-type]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.type === type);
+            });
+            
+            const typeNames = {
+                'standard': 'Estándar',
+                'lines': 'Líneas/Arte',
+                'photo': 'Fotografía',
+                'anime': 'Anime/Ilustración'
+            };
+            
+            enhancer.showNotification(`Tipo de mejora: ${typeNames[type]}`, 'info');
+        }
+
+        function setQuality(quality) {
+            enhancer.currentQuality = quality;
+            document.querySelectorAll('.quality-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.quality === quality);
+            });
+            
+            const qualityNames = {
+                'fast': 'Rápida',
+                'balanced': 'Equilibrada', 
+                'high': 'Alta'
+            };
+            
+            const qualityDescriptions = {
+                'fast': 'Procesamiento rápido, calidad básica',
+                'balanced': 'Balance entre velocidad y calidad',
+                'high': 'Máxima calidad, procesamiento más lento'
+            };
+            
+            enhancer.showNotification(`Calidad: ${qualityNames[quality]} - ${qualityDescriptions[quality]}`, 'info');
+        }
+
+        function setViewMode(mode) {
+            enhancer.currentViewMode = mode;
+            document.querySelectorAll('.view-mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Apply view mode
+            const overlay = enhancer.enhancedOverlay;
+            const slider = enhancer.comparisonSlider;
+            
+            switch (mode) {
+                case 'original':
+                    overlay.style.clipPath = 'inset(0 100% 0 0)';
+                    slider.style.display = 'none';
+                    break;
+                case 'enhanced':
+                    overlay.style.clipPath = 'inset(0 0% 0 0%)';
+                    slider.style.display = 'none';
+                    break;
+                case 'comparison':
+                    overlay.style.clipPath = 'inset(0 0% 0 50%)';
+                    slider.style.display = 'block';
+                    slider.style.left = '50%';
+                    break;
+            }
+        }
+
+        function toggleAI() {
+            enhancer.aiEnabled = !enhancer.aiEnabled;
+            const toggle = document.getElementById('aiToggle');
+            toggle.classList.toggle('active', enhancer.aiEnabled);
+            
+            if (enhancer.aiEnabled) {
+                enhancer.showNotification('IA activada - La imagen será mejorada con inteligencia artificial', 'success');
+            } else {
+                enhancer.showNotification('IA desactivada - Solo se aplicará redimensionamiento básico', 'warning');
+            }
+        }
+
+        function setZoom(percentage) {
+            enhancer.zoomLevel = percentage;
+            document.getElementById('zoomLevel').textContent = `${percentage}%`;
+            
+            // Update active zoom item
+            document.querySelectorAll('.zoom-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.textContent === `${percentage}%`) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // Apply zoom to images
+            const scale = percentage / 100;
+            const transform = `translate(-50%, -50%) scale(${scale})`;
+            if (enhancer.originalImg) {
+                enhancer.originalImg.style.transform = transform;
+            }
+            if (enhancer.enhancedImg) {
+                enhancer.enhancedImg.style.transform = transform;
+            }
+            
+            enhancer.closeZoomDropdown();
+        }
+
+        function setCustomZoom(value) {
+            const zoom = Math.max(10, Math.min(1000, parseInt(value) || 100));
+            setZoom(zoom);
+        }
+
+        function toggleZoomDropdown() {
+            const dropdown = document.getElementById('zoomDropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function updateSlider(slider, event, setting) {
+            const rect = slider.getBoundingClientRect();
+            const percentage = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+            
+            enhancer.settings[setting] = Math.round(percentage);
+            
+            const track = slider.querySelector('.slider-track');
+            track.style.width = `${percentage}%`;
+            
+            const valueElement = document.getElementById(`${setting}Value`);
+            if (valueElement) {
+                valueElement.textContent = Math.round(percentage);
+            }
+            
+            enhancer.saveSettings();
+            
+            const settingNames = {
+                'sharpness': 'Nitidez',
+                'denoise': 'Reducción de ruido',
+                'contrast': 'Contraste',
+                'saturation': 'Saturación',
+                'detail': 'Preservación de detalles',
+                'aiStrength': 'Fuerza de IA'
+            };
+            
+            enhancer.showNotification(`${settingNames[setting]}: ${Math.round(percentage)}%`, 'info');
+        }
+
+        function toggleColorCorrection() {
+            enhancer.settings.colorCorrection = !enhancer.settings.colorCorrection;
+            const toggle = document.getElementById('colorCorrectionToggle');
+            toggle.classList.toggle('active', enhancer.settings.colorCorrection);
+            enhancer.saveSettings();
+            
+            enhancer.showNotification(`Corrección de color ${enhancer.settings.colorCorrection ? 'activada' : 'desactivada'}`, 'info');
+        }
+
+        function toggleFaceEnhance() {
+            enhancer.settings.faceEnhance = !enhancer.settings.faceEnhance;
+            const toggle = document.getElementById('faceEnhanceToggle');
+            toggle.classList.toggle('active', enhancer.settings.faceEnhance);
+            enhancer.saveSettings();
+            
+            enhancer.showNotification(`Optimización de rostros ${enhancer.settings.faceEnhance ? 'activada' : 'desactivada'}`, 'info');
+        }
+
+        function toggleSection(header) {
+            const section = header.parentElement;
+            section.classList.toggle('collapsed');
+        }
+
+        function togglePanelCollapse() {
+            const rightPanel = document.getElementById('rightPanel');
+            const sections = rightPanel.querySelectorAll('.panel-section');
+            const allCollapsed = Array.from(sections).every(section => section.classList.contains('collapsed'));
+            
+            sections.forEach(section => {
+                if (allCollapsed) {
+                    section.classList.remove('collapsed');
+                } else {
+                    section.classList.add('collapsed');
+                }
+            });
+            
+            enhancer.showNotification(allCollapsed ? 'Paneles expandidos' : 'Paneles colapsados', 'info');
+        }
+
+        function enhanceImage() {
+            enhancer.enhanceImage();
+        }
+
+        function saveImage() {
+            enhancer.saveImage();
+        }
+
+        function deleteImage() {
+            if (confirm('¿Estás seguro de que quieres eliminar la imagen actual?')) {
+                enhancer.originalImage = null;
+                enhancer.enhancedImage = null;
+                enhancer.originalImg.src = '';
+                enhancer.enhancedImg.src = '';
+                enhancer.uploadArea.style.display = 'flex';
+                enhancer.comparisonContainer.classList.remove('active');
+                enhancer.processBtn.disabled = true;
+                enhancer.saveBtn.disabled = true;
+                enhancer.currentImageId = null;
+                
+                // Reset info
+                document.getElementById('originalInfo').textContent = 'Sin imagen';
+                document.getElementById('enhancedInfo').textContent = 'Resultado pendiente';
+                
+                enhancer.updateGalleryDisplay();
+                enhancer.showNotification('Imagen eliminada', 'info');
+            }
+        }
+
+        function toggleSound() {
+            enhancer.soundEnabled = !enhancer.soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            icon.textContent = enhancer.soundEnabled ? 'volume_up' : 'volume_off';
+            
+            enhancer.showNotification(`Sonido ${enhancer.soundEnabled ? 'activado' : 'desactivado'}`, 'info');
+        }
+
+        function showResolutionCalculator() {
+            if (enhancer.originalImage) {
+                const img = new Image();
+                img.onload = () => {
+                    const calculations = [];
+                    [0.5, 1, 2, 4, 6, 8].forEach(scale => {
+                        const w = Math.round(img.width * scale);
+                        const h = Math.round(img.height * scale);
+                        calculations.push(`${scale}x = ${w} × ${h}px`);
+                    });
+                    
+                    const content = `
+                        <div style="margin-bottom: 15px;">
+                            <strong>Imagen original:</strong> ${img.width} × ${img.height}px
+                        </div>
+                        <div style="color: #ccc;">
+                            <strong>Resoluciones disponibles:</strong><br><br>
+                            ${calculations.map(calc => `• ${calc}`).join('<br>')}
+                        </div>
+                    `;
+                    
+                    document.getElementById('resolutionContent').innerHTML = content;
+                    showModal('resolutionModal');
+                };
+                img.src = enhancer.originalImage;
+            } else {
+                enhancer.showNotification('Carga una imagen primero para calcular resoluciones', 'warning');
+            }
+        }
+
+        function showModal(modalId) {
+            document.getElementById('modalOverlay').style.display = 'block';
+            document.getElementById(modalId).style.display = 'block';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById('modalOverlay').style.display = 'none';
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Menu functions
+        function toggleFileMenu() {
+            const dropdown = document.getElementById('fileDropdown');
+            enhancer.closeAllDropdowns();
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function toggleViewMenu() {
+            const dropdown = document.getElementById('viewDropdown');
+            enhancer.closeAllDropdowns();
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function toggleAccountMenu() {
+            const dropdown = document.getElementById('accountDropdown');
+            enhancer.closeAllDropdowns();
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function toggleHelpMenu() {
+            const dropdown = document.getElementById('helpDropdown');
+            enhancer.closeAllDropdowns();
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function openFile() {
+            document.getElementById('fileInput').click();
+            enhancer.closeAllDropdowns();
+        }
+
+        function showGallery() {
+            const modalGrid = document.getElementById('modalGalleryGrid');
+            modalGrid.innerHTML = '';
+            
+            if (enhancer.gallery.length === 0) {
+                modalGrid.innerHTML = '<div style="text-align: center; color: #666; padding: 40px;">No hay imágenes en la galería</div>';
+            } else {
+                enhancer.gallery.forEach(item => {
+                    const galleryItem = document.createElement('div');
+                    galleryItem.className = 'gallery-item';
+                    if (item.id === enhancer.currentImageId) {
+                        galleryItem.classList.add('active');
+                    }
+                    
+                    galleryItem.innerHTML = `
+                        <img src="${item.data}" alt="${item.name}" title="${item.name}">
+                        <button class="delete-btn" onclick="event.stopPropagation(); enhancer.deleteFromGallery('${item.id}'); updateModalGallery();">×</button>
+                    `;
+                    
+                    galleryItem.addEventListener('click', () => {
+                        enhancer.loadFromGallery(item.id);
+                        closeModal('galleryModal');
+                    });
+                    modalGrid.appendChild(galleryItem);
+                });
+            }
+            
+            showModal('galleryModal');
+            enhancer.closeAllDropdowns();
+        }
+
+        function updateModalGallery() {
+            if (document.getElementById('galleryModal').style.display === 'block') {
+                showGallery();
+            }
+        }
+
+        function clearGallery() {
+            if (confirm('¿Estás seguro de que quieres eliminar todas las imágenes de la galería?')) {
+                enhancer.gallery = [];
+                enhancer.saveGallery();
+                enhancer.updateGalleryDisplay();
+                enhancer.showNotification('Galería limpiada', 'info');
+            }
+            enhancer.closeAllDropdowns();
+        }
+
+        function editProfile() {
+            if (enhancer.user) {
+                document.getElementById('editName').value = enhancer.user.name;
+                showModal('editProfileModal');
+            } else {
+                enhancer.showNotification('Debes iniciar sesión primero', 'warning');
+            }
+            enhancer.closeAllDropdowns();
+        }
+
+        function accountSettings() {
+            enhancer.showNotification('Configuración de cuenta próximamente', 'info');
+            enhancer.closeAllDropdowns();
+        }
+
+        function logout() {
+            if (confirm('¿Estás seguro? Se borrará la cuenta local.')) {
+                localStorage.removeItem('granma_user');
+                enhancer.user = null;
+                enhancer.showNotification('Sesión cerrada', 'info');
+                location.reload();
+            }
+            enhancer.closeAllDropdowns();
+        }
+
+        function showTutorial() {
+            const tutorialSteps = [
+                '1. Arrastra una imagen o haz clic para seleccionarla',
+                '2. Ajusta la escala de redimensionamiento',
+                '3. Selecciona el modelo de IA y configuraciones',
+                '4. Haz clic en "Mejorar Imagen"',
+                '5. Compara el resultado arrastrando el slider',
+                '6. Guarda la imagen mejorada'
+            ];
+            
+            enhancer.showNotification('Tutorial: ' + tutorialSteps.join(' → '), 'info');
+            enhancer.closeAllDropdowns();
+        }
+
+        function showKeyboardShortcuts() {
+            const shortcuts = [
+                'Ctrl+O: Abrir imagen',
+                'Ctrl+S: Guardar imagen',
+                'Ctrl+Enter: Procesar imagen',
+                '←/→: Mover slider de comparación'
+            ];
+            
+            enhancer.showNotification('Atajos: ' + shortcuts.join(' | '), 'info');
+            enhancer.closeAllDropdowns();
+        }
+
+        function showDocumentation() {
+            enhancer.showNotification('Abriendo documentación...', 'info');
+            enhancer.closeAllDropdowns();
+        }
+
+        function reportBug() {
+            enhancer.showNotification('Gracias por reportar el problema. Te contactaremos pronto.', 'success');
+            enhancer.closeAllDropdowns();
+        }
+
+        function sendFeedback() {
+            enhancer.showNotification('Gracias por tus comentarios. Son muy valiosos para nosotros.', 'success');
+            enhancer.closeAllDropdowns();
+        }
+
+        function showAbout() {
+            const aboutInfo = `
+                <div style="text-align: center; line-height: 1.6;">
+                    <h2 style="color: white; margin-bottom: 15px;">Granma v2.0</h2>
+                    <p style="color: #ccc; margin-bottom: 10px;">Mejorador de Imágenes con Inteligencia Artificial</p>
+                    <p style="color: #888; font-size: 12px;">Desarrollado con tecnología de upscaling avanzada</p>
+                    <p style="color: #888; font-size: 12px; margin-top: 15px;">© 2025 Granma AI. Todos los derechos reservados.</p>
+                </div>
+            `;
+            
+            // Create temporary modal
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.cssText = 'display: block; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;';
+            modal.innerHTML = aboutInfo + '<button onclick="this.parentElement.remove(); document.getElementById(\'modalOverlay\').style.display=\'none\';" style="margin-top: 20px; background: white; color: black; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">Cerrar</button>';
+            
+            document.body.appendChild(modal);
+            document.getElementById('modalOverlay').style.display = 'block';
+            enhancer.closeAllDropdowns();
+        }
+
+        // Auth functions
+        function showAuthModal() {
+            showModal('authModal');
+            switchTab('login');
+            enhancer.closeAllDropdowns();
+        }
+
+        function switchTab(tab) {
+            document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+            document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+            document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+        }
+
+        function handleRegister() {
+            const name = document.getElementById('registerName').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+
+            if (!name || !email || !password) {
+                enhancer.showNotification('Por favor completa todos los campos', 'error');
+                return;
+            }
+
+            enhancer.user = { name, email, password };
+            localStorage.setItem('granma_user', JSON.stringify(enhancer.user));
+            enhancer.showNotification('Registro completado. Por favor inicia sesión.', 'success');
+            switchTab('login');
+        }
+
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!enhancer.user) {
+                enhancer.showNotification('No hay cuenta registrada. Por favor regístrate primero.', 'error');
+                return;
+            }
+
+            if (email === enhancer.user.email && password === enhancer.user.password) {
+                enhancer.showNotification('Inicio de sesión exitoso', 'success');
+                closeModal('authModal');
+                location.reload();
+            } else {
+                enhancer.showNotification('Credenciales incorrectas', 'error');
+            }
+        }
+
+        function updateName() {
+            const newName = document.getElementById('editName').value.trim();
+            if (newName && newName !== enhancer.user.name) {
+                enhancer.user.name = newName;
+                localStorage.setItem('granma_user', JSON.stringify(enhancer.user));
+                enhancer.showNotification('Nombre actualizado', 'success');
+                location.reload();
+            }
+        }
+
+        function changePassword() {
+            const oldPass = document.getElementById('oldPassword').value;
+            const newPass = document.getElementById('newPassword').value;
+            const confirmPass = document.getElementById('confirmPassword').value;
+
+            if (oldPass !== enhancer.user.password) {
+                enhancer.showNotification('Contraseña actual incorrecta', 'error');
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                enhancer.showNotification('Las nuevas contraseñas no coinciden', 'error');
+                return;
+            }
+
+            if (newPass.length < 6) {
+                enhancer.showNotification('La contraseña debe tener al menos 6 caracteres', 'error');
+                return;
+            }
+
+            enhancer.user.password = newPass;
+            localStorage.setItem('granma_user', JSON.stringify(enhancer.user));
+            enhancer.showNotification('Contraseña actualizada', 'success');
+            closeModal('editProfileModal');
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            enhancer = new ImageEnhancer();
+            
+            // Show welcome message
+            console.log('🎨 Granma v2.0 - Mejorador de Imágenes IA');
+            console.log('✨ Funciones disponibles:');
+            console.log('   • Upscaling inteligente con múltiples modelos de IA');
+            console.log('   • Galería de imágenes con almacenamiento local');
+            console.log('   • Controles avanzados de mejora y efectos');
+            console.log('   • Interfaz responsive y moderna');
+            console.log('📋 Atajos de teclado:');
+            console.log('   Ctrl+O: Abrir imagen');
+            console.log('   Ctrl+S: Guardar imagen');
+            console.log('   Ctrl+Enter: Procesar imagen');
+            console.log('   ←/→: Mover slider de comparación');
+            
+            // Show initial notification
+            setTimeout(() => {
+                enhancer.showNotification('¡Bienvenido a Granma v2.0! Arrastra una imagen para comenzar.', 'success');
+            }, 1000);
+        });
+
+        // Handle window resize for responsive design
+        window.addEventListener('resize', () => {
+            // Close dropdowns on resize
+            enhancer.closeAllDropdowns();
+            enhancer.closeZoomDropdown();
+        });
+    </script>
+</body>
+</html>
